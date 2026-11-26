@@ -1,0 +1,20 @@
+{
+  "name": "flagsmith-experimentation-starter",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A reusable starter for running an A/B test on self-hosted Flagsmith: one page, one flag, one metric, one traffic script.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "setup": "node setup.mjs",
+    "simulate": "node simulate.mjs"
+  },
+  "dependencies": {
+    "@flagsmith/flagsmith": "^12.6.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
+  }
+}

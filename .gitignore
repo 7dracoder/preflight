@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+
+# Local infrastructure (the Flagsmith stack), never committed
+.local/
+
+# CLI binding: contains the environment's client-side SDK key
+flagsmith.json

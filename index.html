@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flagsmith Experimentation starter</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="card">
+      <p class="eyebrow">Flagsmith Experimentation starter</p>
+      <h1>A page that runs a real A/B test.</h1>
+      <p class="lede">
+        One flagged button, one metric, one conversion event — served by your own
+        Flagsmith instance.
+      </p>
+
+      <button id="cta" type="button" disabled>Loading…</button>
+      <p id="status" class="status">Connecting to Flagsmith…</p>
+      <p class="hint">
+        Append <code>?user=someone</code> to the URL to act as a specific identity.
+      </p>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
