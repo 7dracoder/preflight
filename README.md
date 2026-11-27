@@ -83,7 +83,7 @@ The sample environment contains `beta_invite`, whose `Beta cohort` segment uses 
 ```
 src/xray.js   SDK boot, per-identity evaluation, provenance parsing, sweep + analysis
 src/app.js    the interface: forge, ledger, findings
-src/style.css instrument styling
+src/style.css plain light styling
 setup.mjs     provisions the sample environment (including the broken fixture)
 ```
 
@@ -109,6 +109,6 @@ Three implementation notes:
 - `npm run build` — clean Vite build.
 - Ledger verified against the SDK for a VIP identity and a new visitor: correct segment, correct value, correct arm.
 - Sweep run twice (200 identities each): 3 findings, stable across runs, coverage percentages correct after the per-identity fix.
-- Desktop layout at 1440px: three columns, no horizontal overflow (`318px | 728px | 394px`). Responsive at 672px.
+- Desktop layout at 1440px: three columns, no horizontal overflow (`300px | 780px | 360px`). Responsive at 672px.
 
 MIT licensed. Built for the WeMakeDevs × Flagsmith *Toggle Wars* hackathon, Track 03.
