@@ -173,6 +173,31 @@ code {
 .proposals {
   display: flex;
   flex-direction: column;
+  max-height: 58vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b6bcc6 #f2f3f5;
+}
+
+/* A visible side slider: the list scrolls, the report stays on screen. */
+.proposals::-webkit-scrollbar {
+  width: 14px;
+}
+
+.proposals::-webkit-scrollbar-track {
+  background: #f2f3f5;
+  border-left: 1px solid var(--line);
+}
+
+.proposals::-webkit-scrollbar-thumb {
+  background: #b6bcc6;
+  border: 3px solid #f2f3f5;
+  border-radius: 7px;
+}
+
+.proposals::-webkit-scrollbar-thumb:hover {
+  background: #8b919b;
 }
 
 .proposal {
