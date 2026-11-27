@@ -17,10 +17,10 @@ const Y_MIN = 0;
 const Y_MAX = 20;
 const Z_MAX = 5;
 
-const BASE_COLOR = 0xc2c7cf;
-const CHANGED_COLOR = 0xb42318;
-const BEFORE_COLOR = 0x9aa0aa;
-const AFTER_COLOR = 0xb42318;
+const BASE_COLOR = 0xd3c7ba;
+const CHANGED_COLOR = 0xb23a1f;
+const BEFORE_COLOR = 0xb3a596;
+const AFTER_COLOR = 0xb23a1f;
 
 const map = (value, inMin, inMax, outMin, outMax) =>
   outMin + ((value - inMin) / (inMax - inMin)) * (outMax - outMin);
@@ -36,7 +36,7 @@ export function createPopulation(container, identities) {
   const height = () => container.clientHeight || 320;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xffffff);
+  scene.background = new THREE.Color(0xfffdf9);
 
   const camera = new THREE.PerspectiveCamera(42, width() / height(), 0.1, 200);
   camera.position.set(12, 8, 16);
@@ -64,7 +64,7 @@ export function createPopulation(container, identities) {
     controls.autoRotate = false;
   });
 
-  const grid = new THREE.GridHelper(32, 32, 0xe4e6ea, 0xf1f2f4);
+  const grid = new THREE.GridHelper(32, 32, 0xe8ddd2, 0xf4ece2);
   grid.position.y = -7;
   scene.add(grid);
 

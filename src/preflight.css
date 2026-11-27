@@ -1,12 +1,13 @@
 :root {
-  --ink: #14161a;
-  --muted: #6b7280;
-  --line: #e4e6ea;
-  --surface: #ffffff;
-  --soft: #f7f7f8;
-  --high: #b42318;
-  --moderate: #b54708;
-  --low: #067647;
+  --ink: #2a211b;
+  --muted: #7a6a5f;
+  --line: #e8ddd2;
+  --surface: #fffdf9;
+  --soft: #f8f0e7;
+  --accent: #b4572b;
+  --high: #b23a1f;
+  --moderate: #a86612;
+  --low: #5b7a3d;
 }
 
 * {
@@ -16,7 +17,7 @@
 body {
   margin: 0;
   background-color: var(--surface);
-  background-image: radial-gradient(#eef0f3 1px, transparent 1px);
+  background-image: radial-gradient(#efe2d2 1px, transparent 1px);
   background-size: 18px 18px;
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -55,7 +56,7 @@ code {
   justify-content: space-between;
   padding: 14px 28px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  background: #fdf7ef;
 }
 
 .brand {
@@ -66,7 +67,7 @@ code {
 
 .mark {
   font-size: 16px;
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .name {
@@ -83,6 +84,7 @@ code {
 .env {
   font-size: 12px;
   color: var(--muted);
+  background: var(--soft);
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 3px 10px;
@@ -180,7 +182,7 @@ code {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #b6bcc6 #f2f3f5;
+  scrollbar-color: #c9b6a3 #f7eee4;
 }
 
 /* A visible side slider: the list scrolls, the report stays on screen. */
@@ -189,18 +191,18 @@ code {
 }
 
 .proposals::-webkit-scrollbar-track {
-  background: #f2f3f5;
+  background: #f7eee4;
   border-left: 1px solid var(--line);
 }
 
 .proposals::-webkit-scrollbar-thumb {
-  background: #b6bcc6;
-  border: 3px solid #f2f3f5;
+  background: #c9b6a3;
+  border: 3px solid #f7eee4;
   border-radius: 7px;
 }
 
 .proposals::-webkit-scrollbar-thumb:hover {
-  background: #8b919b;
+  background: #b09a85;
 }
 
 .proposal {
@@ -241,7 +243,7 @@ code {
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--accent);
   border: none;
   cursor: pointer;
 }
@@ -250,7 +252,7 @@ code {
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--accent);
   border: none;
   cursor: pointer;
 }
@@ -289,14 +291,19 @@ code {
 }
 
 .btn {
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: #fff;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fffaf3;
   border-radius: 7px;
   padding: 7px 12px;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+}
+
+.btn:hover {
+  border-color: #9c4a24;
+  background: #9c4a24;
 }
 
 .btn:disabled {
@@ -305,8 +312,13 @@ code {
 }
 
 .btn.ghost {
+  border-color: var(--ink);
   background: transparent;
   color: var(--ink);
+}
+
+.btn.ghost:hover {
+  background: var(--soft);
 }
 
 .btn.ghost[data-confirmed="true"] {
@@ -340,18 +352,18 @@ code {
 
 .verdict-high {
   color: var(--high);
-  background: #fef3f2;
+  background: #fbeae2;
 }
 
 .verdict-moderate {
   color: var(--moderate);
-  background: #fffaeb;
+  background: #fbf0da;
 }
 
 .verdict-low,
 .verdict-none {
   color: var(--low);
-  background: #ecfdf3;
+  background: #eef3e4;
 }
 
 .big-number {
@@ -485,7 +497,7 @@ code {
   margin: 0 auto;
   padding: 14px 28px 28px;
   border-top: 1px solid var(--line);
-  background: var(--surface);
+  background: #fdf7ef;
   font-size: 12px;
 }
 
