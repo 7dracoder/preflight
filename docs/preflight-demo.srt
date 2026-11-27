@@ -1,84 +1,84 @@
 1
-00:00:00,300 --> 00:00:03,410
+00:00:00,300 --> 00:00:03,070
 I am Tanmay, and this started with one flag
 edit.
 
 2
-00:00:04,000 --> 00:00:08,750
+00:00:04,000 --> 00:00:07,470
 Last year, that edit sent our VIP price to
 every customer.
 
 3
-00:00:08,950 --> 00:00:13,500
+00:00:08,950 --> 00:00:12,550
 The dashboard showed the rule, not the 5,004
 people it moved.
 
 4
-00:00:13,700 --> 00:00:19,056
+00:00:13,700 --> 00:00:18,491
 So I built Preflight. It rehearses your change
 on your live Flagsmith data:
 
 5
-00:00:19,096 --> 00:00:22,190
+00:00:18,531 --> 00:00:21,300
 the same 5,004 identities, the same engine.
 
 6
-00:00:23,200 --> 00:00:24,580
+00:00:23,200 --> 00:00:24,950
 Before and after.
 
 7
-00:00:25,200 --> 00:00:31,130
+00:00:25,200 --> 00:00:29,410
 1,271 customers get a different answer. 25.4
 percent.
 
 8
-00:00:32,500 --> 00:00:35,500
+00:00:32,500 --> 00:00:34,900
 They left VIP, so pricing reverts.
 
 9
-00:00:35,700 --> 00:00:40,800
+00:00:35,700 --> 00:00:38,760
 Every dot is a real identity: value, orders,
 country.
 
 10
-00:00:41,000 --> 00:00:45,180
+00:00:41,000 --> 00:00:43,740
 Red is a different answer. That's the blast
 radius.
 
 11
-00:00:45,400 --> 00:00:49,315
+00:00:45,400 --> 00:00:48,980
 I've merged changes like that blind. Never
 again.
 
 12
-00:00:49,500 --> 00:00:53,030
+00:00:49,500 --> 00:00:52,511
 Preflight's audit found a rule that's never
 served:
 
 13
-00:00:53,070 --> 00:00:57,200
+00:00:52,551 --> 00:00:56,080
 one segment overrides everyone, so editing it
 does nothing.
 
 14
-00:00:57,400 --> 00:01:03,000
+00:00:57,400 --> 00:01:01,190
 In CI, one command fails the pull request
 above your blast-radius budget.
 
 15
-00:01:03,200 --> 00:01:06,540
+00:01:03,200 --> 00:01:05,730
 Nothing writes to production until a human
 approves.
 
 16
-00:01:09,700 --> 00:01:12,210
+00:01:09,700 --> 00:01:11,970
 Rehearse. Explain. Audit. Gate.
 
 17
-00:01:14,000 --> 00:01:19,100
+00:01:14,000 --> 00:01:17,060
 I'm Tanmay. Preflight is open source, built on
 Flagsmith.
 
 18
-00:01:19,300 --> 00:01:21,390
+00:01:19,300 --> 00:01:21,150
 Try it before your next flag change.
