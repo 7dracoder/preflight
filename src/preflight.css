@@ -490,6 +490,75 @@ code {
   font-size: 12px;
 }
 
+.reasons {
+  margin: 0 0 16px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.reasons-title {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.reason {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  padding: 3px 0;
+}
+
+.reason .num {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.audit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 14px;
+}
+
+.audit-item {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.audit-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.audit-item.high .audit-dot {
+  background: var(--high);
+}
+
+.audit-item.info .audit-dot {
+  background: var(--moderate);
+}
+
+.audit-item strong {
+  font-weight: 600;
+}
+
+.audit-item p {
+  margin-top: 2px;
+}
+
+.audit-summary {
+  padding-top: 4px;
+}
+
 .footer {
   display: flex;
   justify-content: space-between;

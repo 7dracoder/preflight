@@ -9,6 +9,7 @@
 const { simulate, sampleIdentities, COUNTRIES } = require("./simulator.cjs");
 const { buildProposals } = require("./proposals.cjs");
 const { applyProposal } = require("./apply.cjs");
+const { audit } = require("./audit.cjs");
 const { fetchDocument: fetchEnvironmentDocument } = require("./config.cjs");
 
 const API_PREFIX = "/api/preflight";
@@ -155,6 +156,13 @@ function createApi(config, { documentTtlMs = 15_000 } = {}) {
           segments: document.project?.segments?.length ?? 0,
           engine: "@flagsmith/nodejs",
         });
+        return;
+      }
+
+      if (route === "/audit") {
+        requireMethod(request, "GET");
+        const document = await getDocument();
+        send(response, 200, audit({ document }));
         return;
       }
 

@@ -63,20 +63,41 @@ function sampleIdentities(count, seed = 20261127) {
   return identities;
 }
 
-function evaluateMany(environmentModel, identities) {
-  return identities.map(({ identifier, traits }) => {
-    const identity = buildIdentityModel({
-      identifier,
-      identity_traits: Object.entries(traits).map(([trait_key, trait_value]) => ({
-        trait_key,
-        trait_value,
-      })),
-      environment_api_key: environmentModel.apiKey,
-    });
-    const context = getEvaluationContext(environmentModel, identity);
-    const result = engine.getEvaluationResult(context);
-    return result.flags;
+/**
+ * Evaluate one identity. `evaluateSegments` + `evaluateFeatures` is exactly what
+ * `getEvaluationResult` does internally, but keeping the two calls lets us see
+ * *which* segments matched and which segment supplied each override. That is
+ * what makes a blast radius explainable.
+ */
+function evaluateIdentity(environmentModel, { identifier, traits }) {
+  const identity = buildIdentityModel({
+    identifier,
+    identity_traits: Object.entries(traits).map(([trait_key, trait_value]) => ({
+      trait_key,
+      trait_value,
+    })),
+    environment_api_key: environmentModel.apiKey,
   });
+  const context = getEvaluationContext(environmentModel, identity);
+  const { segments, segmentOverrides } = engine.evaluateSegments(context);
+  const flags = engine.evaluateFeatures(context, segmentOverrides);
+
+  return {
+    flags: flagSnapshot(flags),
+    segments: (segments ?? []).map((segment) => segment.name),
+    overrides: Object.fromEntries(
+      Object.entries(segmentOverrides ?? {}).map(([flag, override]) => [flag, override.segmentName]),
+    ),
+  };
+}
+
+function evaluateDetailed(document, identities) {
+  const model = buildEnvironmentModel(document);
+  return identities.map((identity) => evaluateIdentity(model, identity));
+}
+
+function evaluateMany(environmentModel, identities) {
+  return identities.map((identity) => evaluateIdentity(environmentModel, identity).flags);
 }
 
 /** Ordered list of every rule condition in a segment, flattened. */
@@ -171,21 +192,42 @@ function modal(counts) {
   return best;
 }
 
+/**
+ * Why one identity's configuration moved. Membership changes come first because
+ * they are the most human explanation; then the override that supplied the
+ * changed flag; the default is the fallback.
+ */
+function attributeReason(before, after, changedFlags) {
+  const left = before.segments.filter((name) => !after.segments.includes(name));
+  if (left.length) return { key: `left:${left[0]}`, label: `Left ${left[0]}` };
+
+  const entered = after.segments.filter((name) => !before.segments.includes(name));
+  if (entered.length) return { key: `entered:${entered[0]}`, label: `Entered ${entered[0]}` };
+
+  for (const flag of changedFlags) {
+    const segment = after.overrides[flag] ?? before.overrides[flag];
+    if (segment) return { key: `override:${segment}`, label: `Override in ${segment}` };
+  }
+
+  return { key: "default", label: "Default value" };
+}
+
 function simulate({ document, mutation, count = 5000 }) {
   const proposedDocument = mutate(document, mutation);
   const identities = sampleIdentities(count);
 
-  const baselineFlags = evaluateMany(buildEnvironmentModel(document), identities);
-  const proposedFlags = evaluateMany(buildEnvironmentModel(proposedDocument), identities);
+  const baseline = evaluateDetailed(document, identities);
+  const proposed = evaluateDetailed(proposedDocument, identities);
 
   const byFlag = new Map();
+  const reasonCounts = new Map();
   let changedIdentities = 0;
   const changedIds = [];
 
   for (let index = 0; index < identities.length; index += 1) {
-    const before = flagSnapshot(baselineFlags[index]);
-    const after = flagSnapshot(proposedFlags[index]);
-    let thisIdentityChanged = false;
+    const before = baseline[index].flags;
+    const after = proposed[index].flags;
+    const changedFlags = [];
 
     const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
     for (const key of keys) {
@@ -195,8 +237,8 @@ function simulate({ document, mutation, count = 5000 }) {
         !a || !b || a.enabled !== b.enabled || JSON.stringify(a.value) !== JSON.stringify(b.value);
 
       if (!changed) continue;
+      changedFlags.push(key);
 
-      thisIdentityChanged = true;
       if (!byFlag.has(key)) {
         byFlag.set(key, {
           flag: key,
@@ -215,9 +257,14 @@ function simulate({ document, mutation, count = 5000 }) {
       entry.toCounts.set(toKey, (entry.toCounts.get(toKey) ?? 0) + 1);
     }
 
-    if (thisIdentityChanged) {
+    if (changedFlags.length) {
       changedIdentities += 1;
       changedIds.push(index);
+
+      const reason = attributeReason(baseline[index], proposed[index], changedFlags);
+      const existing = reasonCounts.get(reason.key);
+      if (existing) existing.count += 1;
+      else reasonCounts.set(reason.key, { ...reason, count: 1 });
     }
   }
 
@@ -237,6 +284,7 @@ function simulate({ document, mutation, count = 5000 }) {
     changedIds,
     share,
     verdict,
+    reasons: [...reasonCounts.values()].sort((a, b) => b.count - a.count),
     flags: [...byFlag.values()]
       .sort((a, b) => b.changed - a.changed)
       .map((entry) => ({
@@ -255,7 +303,14 @@ function simulate({ document, mutation, count = 5000 }) {
  */
 function evaluateIdentities(document, identities) {
   const model = buildEnvironmentModel(document);
-  return evaluateMany(model, identities).map(flagSnapshot);
+  return evaluateMany(model, identities).map((flags) => flags);
 }
 
-module.exports = { simulate, sampleIdentities, segmentConditions, evaluateIdentities, COUNTRIES };
+module.exports = {
+  simulate,
+  sampleIdentities,
+  segmentConditions,
+  evaluateIdentities,
+  evaluateDetailed,
+  COUNTRIES,
+};

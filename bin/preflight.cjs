@@ -4,6 +4,7 @@
  *
  * Commands:
  *   proposals   list the changes Preflight can rehearse for this environment
+ *   audit       find targeting that can never fire
  *   simulate    evaluate one change against a sample of identities
  *   check       simulate and fail when the blast radius exceeds a threshold
  *   verify      compare our evaluation with @flagsmith/nodejs, identity by identity
@@ -18,6 +19,7 @@ const { spawn } = require("node:child_process");
 
 const { simulate, sampleIdentities, evaluateIdentities } = require("../server/simulator.cjs");
 const { buildProposals } = require("../server/proposals.cjs");
+const { audit } = require("../server/audit.cjs");
 const { readConfig, fetchDocument } = require("../server/config.cjs");
 const { applyProposal } = require("../server/apply.cjs");
 
@@ -35,6 +37,7 @@ function usage() {
 
 ${bold("Usage")}
   preflight proposals [--json]
+  preflight audit [--strict] [--json]
   preflight simulate --proposal <id> [--count 5000]
   preflight check --proposal <id> [--max-blast 15]
   preflight check --all [--max-blast 15]
@@ -51,6 +54,7 @@ ${bold("Options")}
   --document <file>   evaluate a saved environment document instead of a live instance
   --count <n>         identities to sample (default 5000)
   --max-blast <pct>   fail a check above this share of identities (default 15)
+  --strict            audit exits 1 when it finds a rule that never fires
   --json              machine-readable output
   --api-url <url>     Flagsmith base URL (default $FLAGSMITH_API_URL or http://localhost:8000)
 
@@ -107,6 +111,14 @@ function printReport(result) {
       `  ${bold("Sample")}    ${result.total.toLocaleString()} identities · ${result.elapsedMs} ms\n\n` +
       `  ${bold(result.changed.toLocaleString())} changed  (${share})   ${verdictText(result.verdict)}\n\n`,
   );
+
+  if (result.reasons?.length) {
+    process.stdout.write(`  ${dim("why")}\n`);
+    for (const reason of result.reasons.slice(0, 4)) {
+      process.stdout.write(`    ${reason.label}  ${dim(String(reason.count))}\n`);
+    }
+    process.stdout.write("\n");
+  }
 
   if (!result.flags.length) {
     process.stdout.write(`  ${dim("No flag values change for this sample.")}\n`);
@@ -307,6 +319,7 @@ async function main() {
       help: { type: "boolean", short: "h" },
       json: { type: "boolean" },
       all: { type: "boolean" },
+      strict: { type: "boolean" },
       yes: { type: "boolean", short: "y" },
       count: { type: "string", default: "5000" },
       "max-blast": { type: "string", default: "15" },
@@ -358,6 +371,37 @@ async function main() {
     for (const proposal of proposals) {
       process.stdout.write(`  ${bold(proposal.id.padEnd(34))} ${proposal.title}\n`);
       process.stdout.write(`  ${" ".repeat(34)} ${dim(proposal.summary)}\n\n`);
+    }
+    return 0;
+  }
+
+  if (command === "audit") {
+    const report = audit({ document, count });
+
+    if (values.json) {
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+      return values.strict && report.summary.high > 0 ? 1 : 0;
+    }
+
+    process.stdout.write(
+      `\n${bold("Targeting audit")} ${dim(`· ${document.project?.name ?? ""} / ${document.name ?? ""}`)}\n` +
+        `  ${report.total.toLocaleString()} identities · ${report.segments.length} segments · ${report.flags} flags\n\n`,
+    );
+
+    if (!report.findings.length) {
+      process.stdout.write(`  ${green("CLEAN")}  every segment and override is reachable.\n\n`);
+      return 0;
+    }
+
+    for (const finding of report.findings) {
+      const tag = finding.severity === "high" ? red("HIGH") : amber("NOTE");
+      process.stdout.write(`  ${tag}  ${bold(finding.title)}\n        ${dim(finding.detail)}\n\n`);
+    }
+
+    process.stdout.write(`  ${report.summary.high} high · ${report.summary.info} notes\n\n`);
+    if (values.strict && report.summary.high > 0) {
+      process.stdout.write(`  ${red("FAIL")}  --strict fails on high findings\n\n`);
+      return 1;
     }
     return 0;
   }

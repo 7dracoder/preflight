@@ -4,7 +4,7 @@
 
 Flagsmith tells you what your configuration *is*. Preflight tells you what changing it will *do* — before you change it.
 
-A one-line segment edit can silently re-price thousands of customers. The dashboard shows you the rule; it does not show you the people the rule moves. Preflight evaluates your real configuration and a proposed one against the same sample of identities, using **Flagsmith's own flag engine**, and reports exactly who ends up with something different.
+A one-line segment edit can silently re-price thousands of customers. The dashboard shows you the rule; it does not show you the people the rule moves. Preflight evaluates your real configuration and a proposed one against the same sample of identities, using **Flagsmith's own flag engine**, and reports exactly who ends up with something different — **why** each of them moved, and which targeting rules can never fire at all.
 
 ```
 $ preflight check --proposal tighten-vip --max-blast 15
@@ -14,6 +14,9 @@ $ preflight check --proposal tighten-vip --max-blast 15
   Sample    5,004 identities · 420 ms
 
   1,271 changed  (25.4%)   HIGH BLAST RADIUS
+
+  why
+    Left VIP  1271
 
   flag                      changed  before → after
   free_shipping_threshold      1271  25 → 50
@@ -52,6 +55,30 @@ The UI adds an approval step: a change must be rehearsed before the apply button
 
 It also reads the running experiment's results, so the evidence behind a change sits next to its consequences.
 
+### Why, not just how many
+
+A count is only useful if you can act on it. Every changed identity is attributed to a cause taken from the engine's own segment membership:
+
+- **Left VIP** — the identity no longer matches a segment, so that segment's overrides stop applying.
+- **Entered VIP** — the threshold move brought it in.
+- **Override in Beta cohort** — an override itself changed.
+- **Default value** — no segment override covers it.
+
+The report groups identities by cause, so 1,271 is not a wall of red. It is "1,271 left VIP", followed by the flag values each one moves to.
+
+### Targeting audit
+
+`preflight audit` — and the panel in the UI — scans the same sample for configuration that cannot do anything:
+
+- a segment that matches no identity;
+- an override that never wins, because a higher-priority segment covers every member;
+- a segment that matches everyone (the demo's `Beta cohort` is `IS_SET(country)`);
+- an override that repeats the default value;
+- a flag that resolves to the same value for every identity;
+- **a default nobody receives**, because an override covers 100% of the sample. `beta_invite`'s default has never been served, so editing it is a no-op.
+
+That last finding is the one operators cannot see today, and the one that wastes the most time. `--strict` exits `1` on high findings, so the audit can gate a configuration change the same way `check` gates a flag change.
+
 ### The population view
 
 ![Preflight with the VIP threshold dragged to $1,500](docs/slider-1500.png)
@@ -59,6 +86,17 @@ It also reads the running experiment's results, so the evidence behind a change 
 Every point is one identity from the same 5,004-identity sample: X is lifetime value, Y is order count, Z is country. Points stay gray while their configuration is unchanged; the ones a rehearsal would move are redrawn larger and red. The two outlines mark the VIP boundary before and after the change, so the slice between them is the blast radius.
 
 It is a rendering of the simulation above it, not a second calculation — and it is loaded as a separate chunk, so the base app stays under 8 kB.
+
+![A rehearsal with its causes, and the targeting audit](docs/targeting-audit.png)
+
+### Why this belongs inside Flagsmith
+
+Change Requests give Flagsmith an approval step already, but approvers see a diff, not the population it moves. Both features here are dashboard-shaped:
+
+- **Impact preview on a change request** — run the two-model diff before approval and attach "1,271 identities, 1,271 left VIP" to the request.
+- **Targeting lint** — flag dead segments, shadowed overrides and unreachable defaults next to the environment settings where they are created.
+
+Neither needs a new evaluator. Both are the engine's own segment membership, aggregated — which is why Preflight can be a tab, a CLI and a CI check without three implementations.
 
 ---
 
@@ -113,7 +151,7 @@ Nothing in `server/app.cjs` imports Vite. Routing, validation, caching and error
 npm test
 ```
 
-Six tests over a sanitized environment document: override coverage, monotonic threshold moves, a change to the current value being a no-op, deterministic sampling, the document staying immutable, and rejection of unknown segments.
+Twelve tests over a sanitized environment document: override coverage, monotonic threshold moves, a change to the current value being a no-op, deterministic sampling, the document staying immutable, rejection of unknown segments, full attribution of every changed identity, and the audit's findings (including the unreachable default).
 
 `setup.mjs` is idempotent: run it twice and every object is adopted rather than duplicated. Its sample environment is where the numbers above come from.
 
@@ -123,6 +161,7 @@ Six tests over a sanitized environment document: override coverage, monotonic th
 
 ```
 preflight proposals                  list what can be rehearsed for this environment
+preflight audit [--strict]           find segments and overrides that can never fire
 preflight simulate --proposal <id>   evaluate one change, exit 0
 preflight check --proposal <id>      evaluate and enforce --max-blast (default 15%)
 preflight check --all                check every proposal; fail if any exceeds the limit
@@ -166,7 +205,7 @@ This is not a wrapper around the API — Flagsmith is the thing doing the evalua
 | Where | What it does |
 |---|---|
 | `GET /api/v1/environment-document/` | The live configuration, fetched with a server-side key. This is the input to every simulation. |
-| `@flagsmith/nodejs` engine | `buildEnvironmentModel`, `getEvaluationContext`, `getEvaluationResult` — the same evaluator the server SDK runs. Preflight does not reimplement targeting, so its decisions cannot drift from production. |
+| `@flagsmith/nodejs` engine | `buildEnvironmentModel`, `getEvaluationContext`, `evaluateSegments`, `evaluateFeatures` — the same evaluator the server SDK runs. Preflight does not reimplement targeting, so its decisions cannot drift from production. Keeping the segment and feature calls separate is what exposes *which* segments matched and which offset won, so the blast radius can be explained. |
 | Admin API | Reads experiment results for the UI; applies an approved change with `PATCH`. |
 | Segments and overrides | The unit of change. A mutation is applied to a clone of the document, never to a hand-written approximation. |
 
@@ -180,7 +219,8 @@ The delete test: remove Flagsmith and Preflight has no evaluator, no document, a
 bin/preflight.cjs      CLI: proposals, simulate, check, verify, apply, export, serve
 server/app.cjs         HTTP routes shared by Vite and the standalone server
 server/index.cjs       production server: dist/ + API on one port
-server/simulator.cjs   document -> two EnvironmentModels -> evaluation -> per-flag diff
+server/simulator.cjs   document -> two EnvironmentModels -> evaluation -> per-flag diff + causes
+server/audit.cjs       finds segments and overrides that never fire
 server/proposals.cjs   curated demo changes + generic changes for any environment
 server/apply.cjs       the only write path; normalises segment rules for the admin API
 server/config.cjs      environment variables and the document request
@@ -219,7 +259,9 @@ Three details worth knowing:
 - `preflight check --proposal retire-beta` — 5,004 / 5,004 changing, because the Beta cohort override shadows the default.
 - Segment-rule apply round-trip against a live instance: `500 → 1000 → 500`, each step read back from the environment document.
 - Feature-value apply round-trip: `50 → 30 → 50`.
-- `npm test` — 6 / 6 passing.
+- `preflight audit` — 1 high (the `beta_invite` default is never served) and 4 notes over 5,004 identities.
+- `preflight simulate --proposal tighten-vip` — 1,271 changed, all attributed to "Left VIP".
+- `npm test` — 12 / 12 passing.
 - Production smoke test: `/api/preflight/health` 200, UI 200, missing asset 404, SPA route 200, wrong method 405, non-numeric slider value 400.
 - UI rendered against the live environment with no console errors, including the WebGL population view at 5,004 points and the 1,271-identity highlight after a rehearsal.
 

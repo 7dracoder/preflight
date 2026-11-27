@@ -6,6 +6,8 @@ const els = {
   proposals: document.getElementById("proposal-list"),
   report: document.getElementById("report"),
   reportHint: document.getElementById("report-hint"),
+  auditBody: document.getElementById("audit-body"),
+  auditHint: document.getElementById("audit-hint"),
   configSummary: document.getElementById("config-summary"),
   status: document.getElementById("status-line"),
 };
@@ -176,6 +178,8 @@ function renderReport(simulation, proposal) {
 
     <div class="blast-bar"><span class="${simulation.verdict.level}" style="width:${(barShare * 100).toFixed(1)}%"></span></div>
 
+    ${renderReasons(simulation.reasons)}
+
     <table class="flags">
       <thead><tr><th>Flag</th><th class="num">Identities</th><th>Value before → after</th></tr></thead>
       <tbody>${flagRows}</tbody>
@@ -185,6 +189,57 @@ function renderReport(simulation, proposal) {
       Evaluated with Flagsmith's engine against the live environment document. Nothing has been written.
     </p>
   `;
+}
+
+function renderReasons(reasons) {
+  if (!reasons?.length) return "";
+  const rows = reasons
+    .slice(0, 4)
+    .map(
+      (reason) => `
+        <div class="reason">
+          <span>${reason.label}</span>
+          <span class="num">${reason.count.toLocaleString()}</span>
+        </div>`,
+    )
+    .join("");
+  return `<div class="reasons"><div class="reasons-title">Why these identities</div>${rows}</div>`;
+}
+
+function renderAudit(report) {
+  if (!report?.findings?.length) {
+    els.auditBody.innerHTML =
+      '<p class="muted small">Every segment and override is reachable in this sample.</p>';
+    els.auditHint.textContent = "clean";
+    return;
+  }
+
+  els.auditBody.innerHTML = `
+    ${report.findings
+      .map(
+        (finding) => `
+          <div class="audit-item ${finding.severity}">
+            <span class="audit-dot"></span>
+            <div>
+              <strong>${finding.title}</strong>
+              <p class="muted small">${finding.detail}</p>
+            </div>
+          </div>`,
+      )
+      .join("")}
+    <p class="muted small audit-summary">
+      ${report.summary.high} high · ${report.summary.info} notes ·
+      ${report.total.toLocaleString()} identities scanned
+    </p>`;
+  els.auditHint.textContent = report.summary.high ? "needs attention" : "no dead rules";
+}
+
+async function loadAudit() {
+  try {
+    renderAudit(await request("/audit"));
+  } catch (error) {
+    els.auditBody.innerHTML = `<p class="error small">Audit failed: ${error.message}</p>`;
+  }
 }
 
 function describeMutation(mutation) {
@@ -353,6 +408,7 @@ async function load() {
     proposalValues.clear();
     renderProposals(state.proposals);
     ensurePopulation();
+    loadAudit();
 
     els.configSummary.textContent = `${state.flags.length} flags · ${state.segments.length} segments · environment ${state.environment.name}`;
     if (!lastSimulation) setStatus("Ready.");
