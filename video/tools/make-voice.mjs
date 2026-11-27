@@ -15,7 +15,7 @@
  *
  * The film opens on the builder, then the incident that caused it, so the
  * product beats read as the answer rather than a feature list. Edit the two
- * opening lines and the sign-off to match Tanmay's own story.
+ * opening lines and the sign-off to match your own story.
  *
  * Also writes docs/preflight-demo.srt from the measured line lengths.
  */
@@ -36,7 +36,7 @@ fs.mkdirSync(WORK, { recursive: true });
 
 /* at = seconds into the film. Keep each line inside its scene. */
 const LINES = [
-  { at: 0.3, text: "I am Tanmay, and this started with one flag edit." },
+  { at: 0.3, text: "Hi. This started with one flag edit." },
   { at: 4.0, text: "Last year, that edit sent our VIP price to every customer." },
   { at: 8.95, text: "The dashboard showed the rule, not the 5,004 people it moved." },
   {
@@ -44,16 +44,19 @@ const LINES = [
     text: "So I built Preflight. It rehearses your change on your live Flagsmith data: the same 5,004 identities, the same engine.",
   },
   { at: 23.2, text: "Before and after." },
-  { at: 25.2, text: "1,271 customers get a different answer. 25.4 percent." },
+  {
+    at: 25.2,
+    text: "1,271 customers get a different answer. That's 25.4 percent of everyone we tested, in 387 milliseconds.",
+  },
   { at: 32.5, text: "They left VIP, so pricing reverts." },
   { at: 35.7, text: "Every dot is a real identity: value, orders, country." },
   { at: 41.0, text: "Red is a different answer. That's the blast radius." },
   { at: 45.4, text: "I've merged changes like that blind. Never again." },
   { at: 49.5, text: "Preflight's audit found a rule that's never served: one segment overrides everyone, so editing it does nothing." },
   { at: 57.4, text: "In CI, one command fails the pull request above your blast-radius budget." },
-  { at: 63.2, text: "Nothing writes to production until a human approves." },
+  { at: 63.2, text: "Nothing writes to production until a real human approves it. Every time, no exceptions." },
   { at: 69.7, text: "Rehearse. Explain. Audit. Gate." },
-  { at: 74.0, text: "I'm Tanmay. Preflight is open source, built on Flagsmith." },
+  { at: 74.0, text: "Preflight is open source, built on Flagsmith." },
   { at: 79.3, text: "Try it before your next flag change." },
 ];
 

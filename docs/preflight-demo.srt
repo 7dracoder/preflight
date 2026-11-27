@@ -1,84 +1,86 @@
 1
-00:00:00,300 --> 00:00:03,070
-I am Tanmay, and this started with one flag
-edit.
+00:00:00,300 --> 00:00:02,470
+Hi. This started with one flag edit.
 
 2
-00:00:04,000 --> 00:00:07,470
+00:00:04,000 --> 00:00:07,370
 Last year, that edit sent our VIP price to
 every customer.
 
 3
-00:00:08,950 --> 00:00:12,550
+00:00:08,950 --> 00:00:12,790
 The dashboard showed the rule, not the 5,004
 people it moved.
 
 4
-00:00:13,700 --> 00:00:18,491
+00:00:13,700 --> 00:00:18,643
 So I built Preflight. It rehearses your change
 on your live Flagsmith data:
 
 5
-00:00:18,531 --> 00:00:21,300
+00:00:18,683 --> 00:00:21,540
 the same 5,004 identities, the same engine.
 
 6
-00:00:23,200 --> 00:00:24,950
+00:00:23,200 --> 00:00:24,720
 Before and after.
 
 7
-00:00:25,200 --> 00:00:29,410
-1,271 customers get a different answer. 25.4
-percent.
+00:00:25,200 --> 00:00:27,875
+1,271 customers get a different answer.
 
 8
-00:00:32,500 --> 00:00:34,900
-They left VIP, so pricing reverts.
+00:00:27,915 --> 00:00:32,300
+That's 25.4 percent of everyone we tested, in
+387 milliseconds.
 
 9
-00:00:35,700 --> 00:00:38,760
+00:00:32,500 --> 00:00:34,430
+They left VIP, so pricing reverts.
+
+10
+00:00:35,700 --> 00:00:39,410
 Every dot is a real identity: value, orders,
 country.
 
-10
-00:00:41,000 --> 00:00:43,740
+11
+00:00:41,000 --> 00:00:43,120
 Red is a different answer. That's the blast
 radius.
 
-11
-00:00:45,400 --> 00:00:48,980
+12
+00:00:45,400 --> 00:00:48,170
 I've merged changes like that blind. Never
 again.
 
-12
-00:00:49,500 --> 00:00:52,511
+13
+00:00:49,500 --> 00:00:52,450
 Preflight's audit found a rule that's never
 served:
 
-13
-00:00:52,551 --> 00:00:56,080
+14
+00:00:52,490 --> 00:00:55,950
 one segment overrides everyone, so editing it
 does nothing.
 
-14
-00:00:57,400 --> 00:01:01,190
+15
+00:00:57,400 --> 00:01:01,160
 In CI, one command fails the pull request
 above your blast-radius budget.
 
-15
-00:01:03,200 --> 00:01:05,730
-Nothing writes to production until a human
-approves.
-
 16
+00:01:03,200 --> 00:01:07,690
+Nothing writes to production until a real
+human approves it. Every time, no exceptions.
+
+17
 00:01:09,700 --> 00:01:11,970
 Rehearse. Explain. Audit. Gate.
 
-17
-00:01:14,000 --> 00:01:17,060
-I'm Tanmay. Preflight is open source, built on
-Flagsmith.
-
 18
+00:01:14,000 --> 00:01:16,690
+Preflight is open source, built on Flagsmith.
+
+19
 00:01:19,300 --> 00:01:21,150
 Try it before your next flag change.
