@@ -15,7 +15,9 @@
 
 body {
   margin: 0;
-  background: var(--surface);
+  background-color: var(--surface);
+  background-image: radial-gradient(#eef0f3 1px, transparent 1px);
+  background-size: 18px 18px;
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 14px;
@@ -53,6 +55,7 @@ code {
   justify-content: space-between;
   padding: 14px 28px;
   border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .brand {
@@ -482,6 +485,7 @@ code {
   margin: 0 auto;
   padding: 14px 28px 28px;
   border-top: 1px solid var(--line);
+  background: var(--surface);
   font-size: 12px;
 }
 

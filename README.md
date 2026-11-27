@@ -94,6 +94,27 @@ npm run preflight -- check --proposal tighten-vip
 npm run dev
 ```
 
+## Run it as a service
+
+`vite.config.js` mounts the API during development. The same handler runs standalone, serving the built UI and the API from one origin:
+
+```bash
+npm run build
+npm start            # http://127.0.0.1:8787
+```
+
+`GET /api/preflight/health` returns the connected environment, its flag and segment counts, and the engine in use. `PORT` overrides the port; `HOST` defaults to loopback.
+
+Nothing in `server/app.cjs` imports Vite. Routing, validation, caching and error codes are plain Node, which is what keeps the dev server and the production server from drifting apart.
+
+## Tests
+
+```bash
+npm test
+```
+
+Six tests over a sanitized environment document: override coverage, monotonic threshold moves, a change to the current value being a no-op, deterministic sampling, the document staying immutable, and rejection of unknown segments.
+
 `setup.mjs` is idempotent: run it twice and every object is adopted rather than duplicated. Its sample environment is where the numbers above come from.
 
 ---
@@ -157,12 +178,16 @@ The delete test: remove Flagsmith and Preflight has no evaluator, no document, a
 
 ```
 bin/preflight.cjs      CLI: proposals, simulate, check, verify, apply, export, serve
+server/app.cjs         HTTP routes shared by Vite and the standalone server
+server/index.cjs       production server: dist/ + API on one port
 server/simulator.cjs   document -> two EnvironmentModels -> evaluation -> per-flag diff
 server/proposals.cjs   curated demo changes + generic changes for any environment
 server/apply.cjs       the only write path; normalises segment rules for the admin API
-vite.config.js         local API for the UI, reusing the same modules
+server/config.cjs      environment variables and the document request
+vite.config.js         mounts the same handler in development
 src/preflight.js       the interface
 src/population.js      the 3D population view (Three.js, lazy-loaded)
+test/                  node:test suite over a sanitized document
 ```
 
 Three details worth knowing:
@@ -194,6 +219,8 @@ Three details worth knowing:
 - `preflight check --proposal retire-beta` — 5,004 / 5,004 changing, because the Beta cohort override shadows the default.
 - Segment-rule apply round-trip against a live instance: `500 → 1000 → 500`, each step read back from the environment document.
 - Feature-value apply round-trip: `50 → 30 → 50`.
+- `npm test` — 6 / 6 passing.
+- Production smoke test: `/api/preflight/health` 200, UI 200, missing asset 404, SPA route 200, wrong method 405, non-numeric slider value 400.
 - UI rendered against the live environment with no console errors, including the WebGL population view at 5,004 points and the 1,271-identity highlight after a rehearsal.
 
 ---

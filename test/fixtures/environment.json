@@ -1,0 +1,380 @@
+{
+  "id": 1,
+  "api_key": "preflight_test_key",
+  "project": {
+    "id": 1,
+    "name": "marigold-supply",
+    "organisation": {
+      "id": 1,
+      "name": "WeMakeDevs Hackathon",
+      "feature_analytics": false,
+      "stop_serving_flags": false,
+      "persist_trait_data": true
+    },
+    "hide_disabled_flags": false,
+    "segments": [
+      {
+        "id": 1,
+        "name": "experiment-1-rollout",
+        "rules": [
+          {
+            "type": "ALL",
+            "rules": [],
+            "conditions": [
+              {
+                "operator": "PERCENTAGE_SPLIT",
+                "value": "100.0",
+                "property_": "$.identity.key"
+              }
+            ]
+          }
+        ],
+        "feature_states": [
+          {
+            "feature": {
+              "id": 1,
+              "name": "trial_cta_copy",
+              "type": "MULTIVARIATE"
+            },
+            "enabled": true,
+            "django_id": 2,
+            "feature_segment": {
+              "priority": 0
+            },
+            "featurestate_uuid": "42d96af7-9bf2-47c6-ad39-ed12c6172a5f",
+            "feature_state_value": "control",
+            "multivariate_feature_state_values": [
+              {
+                "multivariate_feature_option": {
+                  "value": "Try it free",
+                  "id": 1,
+                  "key": "try_it_free"
+                },
+                "percentage_allocation": 50,
+                "id": 2,
+                "mv_fs_value_uuid": "1b641f31-cd5a-4381-a26a-081a370b6470"
+              }
+            ],
+            "metadata": {
+              "experiment": {
+                "id": 1,
+                "name": "Free-trial CTA copy",
+                "in_experiment": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "Returning customers",
+        "rules": [
+          {
+            "type": "ALL",
+            "rules": [],
+            "conditions": [
+              {
+                "operator": "GREATER_THAN_INCLUSIVE",
+                "value": "1",
+                "property_": "orders_count"
+              }
+            ]
+          }
+        ],
+        "feature_states": [
+          {
+            "feature": {
+              "id": 5,
+              "name": "express_checkout",
+              "type": "STANDARD"
+            },
+            "enabled": true,
+            "django_id": 10,
+            "feature_segment": {
+              "priority": 0
+            },
+            "featurestate_uuid": "41a7f678-310c-413b-b961-8f3362ecbef6",
+            "feature_state_value": "true",
+            "multivariate_feature_state_values": []
+          },
+          {
+            "feature": {
+              "id": 6,
+              "name": "promo_banner",
+              "type": "STANDARD"
+            },
+            "enabled": true,
+            "django_id": 12,
+            "feature_segment": {
+              "priority": 1
+            },
+            "featurestate_uuid": "0e375acb-bc34-4b91-977d-e6d3f690e5b6",
+            "feature_state_value": "Welcome back — your saved card is waiting at checkout.",
+            "multivariate_feature_state_values": []
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "name": "VIP",
+        "rules": [
+          {
+            "type": "ALL",
+            "rules": [],
+            "conditions": [
+              {
+                "operator": "GREATER_THAN_INCLUSIVE",
+                "value": "500",
+                "property_": "lifetime_value"
+              }
+            ]
+          }
+        ],
+        "feature_states": [
+          {
+            "feature": {
+              "id": 6,
+              "name": "promo_banner",
+              "type": "STANDARD"
+            },
+            "enabled": true,
+            "django_id": 11,
+            "feature_segment": {
+              "priority": 0
+            },
+            "featurestate_uuid": "072959b6-59a1-48cd-8700-1c1a4a2f1cb5",
+            "feature_state_value": "VIP: free shipping from $25 — and it is already applied.",
+            "multivariate_feature_state_values": []
+          },
+          {
+            "feature": {
+              "id": 4,
+              "name": "free_shipping_threshold",
+              "type": "STANDARD"
+            },
+            "enabled": true,
+            "django_id": 9,
+            "feature_segment": {
+              "priority": 0
+            },
+            "featurestate_uuid": "eb90df33-671d-4d8d-b0e4-ac1dfbd43e27",
+            "feature_state_value": "25",
+            "multivariate_feature_state_values": []
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "name": "experiment-3-rollout",
+        "rules": [
+          {
+            "type": "ALL",
+            "rules": [],
+            "conditions": [
+              {
+                "operator": "PERCENTAGE_SPLIT",
+                "value": "100.0",
+                "property_": "$.identity.key"
+              }
+            ]
+          }
+        ],
+        "feature_states": [
+          {
+            "feature": {
+              "id": 3,
+              "name": "checkout_cta",
+              "type": "MULTIVARIATE"
+            },
+            "enabled": true,
+            "django_id": 13,
+            "feature_segment": {
+              "priority": 0
+            },
+            "featurestate_uuid": "4f9aa6a2-0057-4f45-b457-ea90e55a5803",
+            "feature_state_value": "control",
+            "multivariate_feature_state_values": [
+              {
+                "multivariate_feature_option": {
+                  "value": "Pay now — encrypted checkout",
+                  "id": 3,
+                  "key": "assurance"
+                },
+                "percentage_allocation": 50,
+                "id": 6,
+                "mv_fs_value_uuid": "089ef660-75dc-479f-97ac-b6f5b4b6b9e0"
+              }
+            ],
+            "metadata": {
+              "experiment": {
+                "id": 3,
+                "name": "Checkout CTA copy",
+                "in_experiment": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "name": "Beta cohort",
+        "rules": [
+          {
+            "type": "ALL",
+            "rules": [],
+            "conditions": [
+              {
+                "operator": "IS_SET",
+                "value": "None",
+                "property_": "country"
+              }
+            ]
+          }
+        ],
+        "feature_states": [
+          {
+            "feature": {
+              "id": 7,
+              "name": "beta_invite",
+              "type": "STANDARD"
+            },
+            "enabled": true,
+            "django_id": 15,
+            "feature_segment": {
+              "priority": 0
+            },
+            "featurestate_uuid": "62f30a13-8846-4285-8c7d-c34f2a31fdb4",
+            "feature_state_value": "You're in the beta — early access is open.",
+            "multivariate_feature_state_values": []
+          }
+        ]
+      }
+    ],
+    "enable_realtime_updates": false,
+    "server_key_only_feature_ids": []
+  },
+  "feature_states": [
+    {
+      "feature": {
+        "id": 1,
+        "name": "trial_cta_copy",
+        "type": "MULTIVARIATE"
+      },
+      "enabled": true,
+      "django_id": 1,
+      "feature_segment": null,
+      "featurestate_uuid": "e6ae6b98-39b5-4be6-a006-d00ef356e3b2",
+      "feature_state_value": "control",
+      "multivariate_feature_state_values": [
+        {
+          "multivariate_feature_option": {
+            "value": "Try it free",
+            "id": 1,
+            "key": "try_it_free"
+          },
+          "percentage_allocation": 0,
+          "id": 1,
+          "mv_fs_value_uuid": "bcdcb301-c3a3-46e4-8dac-c2c03f958ec3"
+        }
+      ],
+      "metadata": {
+        "experiment": {
+          "id": 1,
+          "name": "Free-trial CTA copy",
+          "in_experiment": false
+        }
+      }
+    },
+    {
+      "feature": {
+        "id": 3,
+        "name": "checkout_cta",
+        "type": "MULTIVARIATE"
+      },
+      "enabled": true,
+      "django_id": 5,
+      "feature_segment": null,
+      "featurestate_uuid": "32b661ee-e9c7-4ad2-86b7-362f93f29e42",
+      "feature_state_value": "control",
+      "multivariate_feature_state_values": [
+        {
+          "multivariate_feature_option": {
+            "value": "Pay now — encrypted checkout",
+            "id": 3,
+            "key": "assurance"
+          },
+          "percentage_allocation": 0,
+          "id": 5,
+          "mv_fs_value_uuid": "e48ce25b-f71b-43c2-926d-b6694a6bb0e6"
+        }
+      ],
+      "metadata": {
+        "experiment": {
+          "id": 3,
+          "name": "Checkout CTA copy",
+          "in_experiment": false
+        }
+      }
+    },
+    {
+      "feature": {
+        "id": 4,
+        "name": "free_shipping_threshold",
+        "type": "STANDARD"
+      },
+      "enabled": true,
+      "django_id": 6,
+      "feature_segment": null,
+      "featurestate_uuid": "c73cc0cf-fb7b-4133-8af4-1ba616158417",
+      "feature_state_value": 50,
+      "multivariate_feature_state_values": []
+    },
+    {
+      "feature": {
+        "id": 5,
+        "name": "express_checkout",
+        "type": "STANDARD"
+      },
+      "enabled": false,
+      "django_id": 7,
+      "feature_segment": null,
+      "featurestate_uuid": "35ecee21-77e6-47fd-8125-a74aa717613f",
+      "feature_state_value": false,
+      "multivariate_feature_state_values": []
+    },
+    {
+      "feature": {
+        "id": 6,
+        "name": "promo_banner",
+        "type": "STANDARD"
+      },
+      "enabled": true,
+      "django_id": 8,
+      "feature_segment": null,
+      "featurestate_uuid": "2b81773b-822a-4de7-bfbb-8db85aa31705",
+      "feature_state_value": "Free shipping on orders over $50, applied automatically at checkout.",
+      "multivariate_feature_state_values": []
+    },
+    {
+      "feature": {
+        "id": 7,
+        "name": "beta_invite",
+        "type": "STANDARD"
+      },
+      "enabled": true,
+      "django_id": 14,
+      "feature_segment": null,
+      "featurestate_uuid": "86b5b36b-df13-4fa9-af73-2d23f697901c",
+      "feature_state_value": "Beta access opens in March.",
+      "multivariate_feature_state_values": []
+    }
+  ],
+  "identity_overrides": [],
+  "name": "Production",
+  "allow_client_traits": true,
+  "updated_at": "2026-11-27T03:55:27.358839+00:00",
+  "hide_sensitive_data": false,
+  "hide_disabled_flags": null,
+  "use_identity_composite_key_for_hashing": true,
+  "use_identity_overrides_in_local_eval": true
+}

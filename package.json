@@ -13,7 +13,10 @@
     "preview": "vite preview --host 127.0.0.1",
     "setup": "node setup.mjs",
     "preflight": "node bin/preflight.cjs",
-    "verify": "node bin/preflight.cjs verify"
+    "verify": "node bin/preflight.cjs verify",
+    "start": "node --env-file=.env server/index.cjs",
+    "api": "node --env-file=.env server/index.cjs",
+    "test": "node --test"
   },
   "devDependencies": {
     "@flagsmith/nodejs": "^9.5.0",
