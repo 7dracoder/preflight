@@ -6,6 +6,8 @@ X-Ray answers that in one screen — then pushes 200 synthetic identities throug
 
 Works against any self-hosted Flagsmith environment. Self-hosted only, because it reads your SDK key and evaluates locally.
 
+![The decision ledger: every flag, its value for this identity, and the SDK's own reason](docs/screenshot-ledger.png)
+
 ---
 
 ## The two things it does
@@ -38,6 +40,8 @@ Send 200 generated identities (trait ranges plus boundary cases) through the SDK
 | **`Beta cohort` matches everyone** | The override applies to the whole sample, so the flag's default is dead weight. |
 
 Plus segment coverage bars, experiment arm balance, and flags with no segment in play. Every finding is derived from observed evaluations, and the panel says so: *sampled, not proven.*
+
+![The coverage sweep finding a segment that swallows the environment](docs/screenshot-findings.png)
 
 ---
 
