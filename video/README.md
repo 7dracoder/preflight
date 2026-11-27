@@ -55,8 +55,13 @@ FF=node_modules/ffmpeg-static/ffmpeg.exe
 The narration is generated per scene (`tools/make-voice.mjs`) and each line is fitted to its fixed slot, so replacing the voice never shifts the edit.
 
 ```bash
-# ElevenLabs: put a valid key in .local/eleven.key (gitignored), pick a voice, then:
-VOICE_ID=<id> node tools/make-voice.mjs
+# Murf (default when .local/murf.key exists). Free API trial: https://murf.ai/api
+# en-IN-aarav is the young male; en-IN-rohan is the narrator alternative.
+node tools/make-voice.mjs
+VOICE_ID=en-IN-rohan node tools/make-voice.mjs
+
+# ElevenLabs fallback (needs .local/eleven.key and VOICE_ID)
+node tools/make-voice.mjs
 
 # Timing-only scratch voice:
 SCRATCH=1 node tools/make-voice.mjs

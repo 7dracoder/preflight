@@ -2,11 +2,14 @@
  * Narration assembly.
  *
  * Each scene owns a fixed slot of the film. A line is synthesised, then gently
- * time-stretched to fit its slot so the edit never drifts. The same command can
- * build the ElevenLabs voice (default) or a scratch voice for timing.
+ * time-stretched to fit its slot so the edit never drifts.
  *
- *   node video/tools/make-voice.mjs            # ElevenLabs (needs .local/eleven.key + VOICE_ID)
+ *   node video/tools/make-voice.mjs            # Murf if .local/murf.key exists
  *   SCRATCH=1 node video/tools/make-voice.mjs  # Microsoft en-IN male, timing only
+ *
+ * Murf: free trial at https://murf.ai/api (100k chars, no card). Save the key in
+ * .local/murf.key. VOICE_ID defaults to en-IN-aarav; en-IN-rohan is the other
+ * English (India) male narrator.
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -114,10 +117,45 @@ async function scratch(text, index) {
   throw new Error(`line ${index + 1}: ${last}`);
 }
 
+async function murf(text, index) {
+  const key = fs
+    .readFileSync(path.resolve(ROOT, "..", ".local", "murf.key"), "utf8")
+    .trim();
+  const voice = process.env.VOICE_ID || "en-IN-aarav";
+  const file = path.join(WORK, `${String(index + 1).padStart(2, "0")}.mp3`);
+
+  const response = await fetch("https://api.murf.ai/v1/speech/generate", {
+    method: "POST",
+    headers: { "api-key": key, "content-type": "application/json" },
+    body: JSON.stringify({
+      text,
+      voiceId: voice,
+      locale: "en-IN",
+      format: "MP3",
+      sampleRate: 48000,
+      channelType: "MONO",
+    }),
+  });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 300);
+    throw new Error(`Murf HTTP ${response.status}: ${detail}`);
+  }
+  const data = await response.json();
+  if (!data.audioFile) throw new Error(`Murf returned no audioFile: ${JSON.stringify(data).slice(0, 300)}`);
+
+  const audio = await fetch(data.audioFile);
+  if (!audio.ok) throw new Error(`Could not download Murf audio: HTTP ${audio.status}`);
+  fs.writeFileSync(file, Buffer.from(await audio.arrayBuffer()));
+}
+
 const scratchMode = process.env.SCRATCH === "1";
+const murfKey = path.resolve(ROOT, "..", ".local", "murf.key");
+const murfMode = !scratchMode && fs.existsSync(murfKey);
+const provider = scratchMode ? "scratch" : murfMode ? "murf" : "elevenlabs";
 for (let index = 0; index < LINES.length; index += 1) {
-  process.stdout.write(`${index + 1}. ${scratchMode ? "scratch" : "elevenlabs"}\n`);
+  process.stdout.write(`${index + 1}. ${provider}\n`);
   if (scratchMode) await scratch(LINES[index], index);
+  else if (murfMode) await murf(LINES[index], index);
   else elevenlabs(LINES[index], index, LINES[index - 1], LINES[index + 1]);
 }
 
