@@ -364,6 +364,28 @@ code {
   color: var(--high);
 }
 
+.population {
+  height: 320px;
+  position: relative;
+  overflow: hidden;
+}
+
+.population canvas {
+  display: block;
+}
+
+.population-legend {
+  padding: 0 16px 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.population-fallback {
+  padding: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .footer {
   display: flex;
   justify-content: space-between;

@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { defineConfig, loadEnv } from "vite";
 
 const require = createRequire(import.meta.url);
-const { simulate } = require("./server/simulator.cjs");
+const { simulate, sampleIdentities, COUNTRIES } = require("./server/simulator.cjs");
 const { buildProposals } = require("./server/proposals.cjs");
 const { applyProposal } = require("./server/apply.cjs");
 
@@ -135,6 +135,13 @@ function preflightPlugin(settings) {
           })),
           experiment: await fetchExperiment(),
           proposals: buildProposals(document),
+          // The population view renders exactly the sample the simulator uses:
+          // [lifetime_value, orders_count, country index], in evaluation order.
+          identities: sampleIdentities(5000).map(({ traits }) => [
+            traits.lifetime_value,
+            traits.orders_count,
+            COUNTRIES.indexOf(traits.country),
+          ]),
         });
         return;
       }

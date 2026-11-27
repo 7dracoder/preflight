@@ -180,6 +180,7 @@ function simulate({ document, mutation, count = 5000 }) {
 
   const byFlag = new Map();
   let changedIdentities = 0;
+  const changedIds = [];
 
   for (let index = 0; index < identities.length; index += 1) {
     const before = flagSnapshot(baselineFlags[index]);
@@ -214,7 +215,10 @@ function simulate({ document, mutation, count = 5000 }) {
       entry.toCounts.set(toKey, (entry.toCounts.get(toKey) ?? 0) + 1);
     }
 
-    if (thisIdentityChanged) changedIdentities += 1;
+    if (thisIdentityChanged) {
+      changedIdentities += 1;
+      changedIds.push(index);
+    }
   }
 
   const share = identities.length === 0 ? 0 : changedIdentities / identities.length;
@@ -230,6 +234,7 @@ function simulate({ document, mutation, count = 5000 }) {
   return {
     total: identities.length,
     changed: changedIdentities,
+    changedIds,
     share,
     verdict,
     flags: [...byFlag.values()]
@@ -253,4 +258,4 @@ function evaluateIdentities(document, identities) {
   return evaluateMany(model, identities).map(flagSnapshot);
 }
 
-module.exports = { simulate, sampleIdentities, segmentConditions, evaluateIdentities };
+module.exports = { simulate, sampleIdentities, segmentConditions, evaluateIdentities, COUNTRIES };

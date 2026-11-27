@@ -51,6 +51,7 @@ function curatedProposals(document) {
       title: "Raise VIP entry to $1,000",
       summary: `Today anyone above $${vipCondition.value} gets VIP pricing. Raising it to $1,000 re-prices every customer in between.`,
       mutation: { kind: "segment-rule", segment: "VIP", property: "lifetime_value", value: 1000 },
+      previousValue: vipCondition.value,
       segment: "VIP",
     });
   }
@@ -107,6 +108,7 @@ function genericProposals(document) {
         title: `Move ${segment.name} boundary to ${raised}`,
         summary: `${segment.name} currently matches ${condition.trait} ${condition.operator} ${condition.value}. Moving it to ${raised} changes who is inside.`,
         mutation: { kind: "segment-rule", segment: segment.name, property: condition.trait, value: raised },
+        previousValue: condition.value,
         segment: segment.name,
       });
     }

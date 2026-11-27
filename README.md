@@ -51,6 +51,14 @@ The UI adds an approval step: a change must be rehearsed before the apply button
 
 It also reads the running experiment's results, so the evidence behind a change sits next to its consequences.
 
+### The population view
+
+![Preflight rehearsing a VIP threshold change](docs/population.png)
+
+Every point is one identity from the same 5,004-identity sample: X is lifetime value, Y is order count, Z is country. Points stay gray while their configuration is unchanged; the ones a rehearsal would move are redrawn larger and red. The two outlines mark the VIP boundary before and after the change, so the slice between them is the blast radius.
+
+It is a rendering of the simulation above it, not a second calculation — and it is loaded as a separate chunk, so the base app stays under 8 kB.
+
 ---
 
 ## Quickstart
@@ -153,6 +161,7 @@ server/proposals.cjs   curated demo changes + generic changes for any environmen
 server/apply.cjs       the only write path; normalises segment rules for the admin API
 vite.config.js         local API for the UI, reusing the same modules
 src/preflight.js       the interface
+src/population.js      the 3D population view (Three.js, lazy-loaded)
 ```
 
 Three details worth knowing:
@@ -170,6 +179,7 @@ Three details worth knowing:
 - **One change at a time.** Preflight answers "what does *this* change do", not "what does this batch do".
 - **Generic proposals only understand numeric segment conditions** and numeric feature values. The curated demo proposals are explicit.
 - **Apply needs a master API key.** Reads, simulations, checks and verification need only a server SDK key.
+- **The population view is a rendering, not extra evidence.** It draws the same 5,004-identity sample the report is computed from.
 - **Not a hosted service.** It is a local developer tool and a CI step.
 
 ---
@@ -182,7 +192,7 @@ Three details worth knowing:
 - `preflight check --proposal retire-beta` — 5,004 / 5,004 changing, because the Beta cohort override shadows the default.
 - Segment-rule apply round-trip against a live instance: `500 → 1000 → 500`, each step read back from the environment document.
 - Feature-value apply round-trip: `50 → 30 → 50`.
-- UI rendered against the live environment with no console errors.
+- UI rendered against the live environment with no console errors, including the WebGL population view at 5,004 points and the 1,271-identity highlight after a rehearsal.
 
 ---
 

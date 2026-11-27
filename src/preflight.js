@@ -13,6 +13,8 @@ const els = {
 let state = null;
 let selected = null;
 let lastSimulation = null;
+let population = null;
+let populationPromise = null;
 
 const pct = (value, digits = 1) =>
   typeof value === "number" && Number.isFinite(value) ? `${(value * 100).toFixed(digits)}%` : "—";
@@ -22,7 +24,7 @@ function displayValue(value) {
   if (typeof value !== "string") return String(value);
   try {
     const parsed = JSON.parse(value);
-    if (typeof parsed === "number" || typeof parsed === "boolean") return String(parsed);
+    return String(parsed);
   } catch {
     /* a plain string, not JSON */
   }
@@ -148,6 +150,37 @@ function renderReport(simulation, proposal) {
   `;
 }
 
+function thresholdsFor(proposal) {
+  if (!proposal || proposal.mutation.kind !== "segment-rule") return [];
+  if (proposal.mutation.property !== "lifetime_value") return [];
+  const list = [];
+  if (proposal.previousValue !== undefined) {
+    list.push({ value: Number(proposal.previousValue), color: 0x9aa0aa });
+  }
+  list.push({ value: Number(proposal.mutation.value), color: 0xb42318 });
+  return list;
+}
+
+async function ensurePopulation() {
+  if (population) return population;
+  if (!state?.identities?.length) return null;
+  if (!populationPromise) {
+    populationPromise = import("./population.js")
+      .then(({ createPopulation }) => {
+        population = createPopulation(document.getElementById("population"), state.identities);
+        return population;
+      })
+      .catch((error) => {
+        const container = document.getElementById("population");
+        if (container) {
+          container.innerHTML = `<p class="population-fallback">3D view unavailable: ${error.message}</p>`;
+        }
+        return null;
+      });
+  }
+  return populationPromise;
+}
+
 async function onSimulate(proposalId, button) {
   selected = state.proposals.find((proposal) => proposal.id === proposalId);
   button.disabled = true;
@@ -160,6 +193,11 @@ async function onSimulate(proposalId, button) {
       body: JSON.stringify({ proposalId }),
     });
     renderReport(simulation, selected);
+    const view = await ensurePopulation();
+    if (view) {
+      view.setChanged(simulation.changedIds ?? []);
+      view.setThresholds(thresholdsFor(selected));
+    }
     const card = button.closest(".proposal");
     card.querySelector('[data-action="apply"]').hidden = false;
     setStatus(`Rehearsed: ${simulation.changed.toLocaleString()} identities affected.`);
@@ -210,6 +248,7 @@ async function load() {
 
     renderExperiment(state.experiment);
     renderProposals(state.proposals);
+    ensurePopulation();
 
     els.configSummary.textContent = `${state.flags.length} flags · ${state.segments.length} segments · environment ${state.environment.name}`;
     if (!lastSimulation) setStatus("Ready.");
