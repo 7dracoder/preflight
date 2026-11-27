@@ -15,6 +15,9 @@ let selected = null;
 let lastSimulation = null;
 let population = null;
 let populationPromise = null;
+let simulationSeq = 0;
+const proposalValues = new Map();
+const sliderTimers = new Map();
 
 const pct = (value, digits = 1) =>
   typeof value === "number" && Number.isFinite(value) ? `${(value * 100).toFixed(digits)}%` : "—";
@@ -82,6 +85,19 @@ function renderExperiment(experiment) {
   `;
 }
 
+function displayProposalValue(proposal, value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return String(value);
+  const money =
+    proposal.mutation.property === "lifetime_value" ||
+    proposal.mutation.feature === "free_shipping_threshold";
+  return money ? `$${numeric.toLocaleString()}` : numeric.toLocaleString();
+}
+
+function cardFor(proposalId) {
+  return [...els.proposals.children].find((child) => child.dataset?.id === proposalId) ?? null;
+}
+
 function renderProposals(proposals) {
   if (!proposals.length) {
     els.proposals.innerHTML = '<p class="muted">No proposals for this environment.</p>';
@@ -89,17 +105,33 @@ function renderProposals(proposals) {
   }
 
   els.proposals.innerHTML = proposals
-    .map(
-      (proposal) => `
+    .map((proposal) => {
+      const slider = proposal.slider
+        ? `
+          <div class="slider-row">
+            <input type="range"
+                   min="${proposal.slider.min}"
+                   max="${proposal.slider.max}"
+                   step="${proposal.slider.step}"
+                   value="${proposal.mutation.value}"
+                   data-role="slider"
+                   aria-label="${proposal.title} value">
+            <span class="slider-value" data-role="readout">${displayProposalValue(proposal, proposal.mutation.value)}</span>
+          </div>`
+        : "";
+
+      return `
         <article class="proposal" data-id="${proposal.id}">
           <h3>${proposal.title}</h3>
           <p>${proposal.summary}</p>
+          ${slider}
           <div class="proposal-actions">
             <button class="btn" data-action="simulate">Rehearse change</button>
             <button class="btn ghost" data-action="apply" hidden>Approve &amp; apply</button>
           </div>
-        </article>`,
-    )
+          <p class="proposal-result" data-role="result" hidden></p>
+        </article>`;
+    })
     .join("");
 }
 
@@ -126,7 +158,12 @@ function renderReport(simulation, proposal) {
         .join("")
     : '<tr><td colspan="3" class="muted">No flag value changes.</td></tr>';
 
+  const mutationLine = simulation.mutation
+    ? `<div class="metric-line">${describeMutation(simulation.mutation)}</div>`
+    : "";
+
   els.report.innerHTML = `
+    ${mutationLine}
     <div class="verdict-row">
       <span class="${verdictClass(simulation.verdict.level)}">${simulation.verdict.label}</span>
       <span class="muted small">${simulation.elapsedMs} ms · ${simulation.total.toLocaleString()} identities</span>
@@ -150,15 +187,36 @@ function renderReport(simulation, proposal) {
   `;
 }
 
-function thresholdsFor(proposal) {
-  if (!proposal || proposal.mutation.kind !== "segment-rule") return [];
-  if (proposal.mutation.property !== "lifetime_value") return [];
-  const list = [];
-  if (proposal.previousValue !== undefined) {
-    list.push({ value: Number(proposal.previousValue), color: 0x9aa0aa });
+function describeMutation(mutation) {
+  if (mutation.kind === "segment-rule") {
+    return `${mutation.segment} · ${mutation.property} = ${mutation.value}`;
   }
-  list.push({ value: Number(proposal.mutation.value), color: 0xb42318 });
+  if (mutation.kind === "feature-value") return `${mutation.feature} = ${mutation.value}`;
+  if (mutation.kind === "segment-feature-enabled") {
+    return `${mutation.segment} · ${mutation.feature} = ${mutation.enabled}`;
+  }
+  return `${mutation.feature} = ${mutation.enabled}`;
+}
+
+function thresholdsFor(simulation) {
+  const mutation = simulation?.mutation;
+  if (!mutation || mutation.kind !== "segment-rule") return [];
+  if (mutation.property !== "lifetime_value") return [];
+  const list = [];
+  const previous = simulation.previousValue ?? selected?.previousValue;
+  if (previous !== undefined && previous !== null) {
+    list.push({ value: Number(previous), color: 0x9aa0aa });
+  }
+  list.push({ value: Number(mutation.value), color: 0xb42318 });
   return list;
+}
+
+function scheduleSimulate(proposalId, value) {
+  clearTimeout(sliderTimers.get(proposalId));
+  sliderTimers.set(
+    proposalId,
+    setTimeout(() => onSimulate(proposalId, null, value), 240),
+  );
 }
 
 async function ensurePopulation() {
@@ -181,31 +239,56 @@ async function ensurePopulation() {
   return populationPromise;
 }
 
-async function onSimulate(proposalId, button) {
+async function onSimulate(proposalId, button, value) {
   selected = state.proposals.find((proposal) => proposal.id === proposalId);
-  button.disabled = true;
-  button.textContent = "Evaluating…";
+  if (!selected) return;
+
+  const card = cardFor(proposalId);
+  const seq = ++simulationSeq;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Evaluating…";
+  }
   setStatus(`Evaluating ${selected.title.toLowerCase()}…`);
 
   try {
+    const body = { proposalId };
+    if (value !== undefined) body.value = value;
     const simulation = await request("/simulate", {
       method: "POST",
-      body: JSON.stringify({ proposalId }),
+      body: JSON.stringify(body),
     });
+
+    // A dragged slider fires many requests; only the newest may paint.
+    if (seq !== simulationSeq) return;
+    proposalValues.set(proposalId, value);
+
     renderReport(simulation, selected);
     const view = await ensurePopulation();
     if (view) {
       view.setChanged(simulation.changedIds ?? []);
-      view.setThresholds(thresholdsFor(selected));
+      view.setThresholds(thresholdsFor(simulation));
     }
-    const card = button.closest(".proposal");
-    card.querySelector('[data-action="apply"]').hidden = false;
+
+    const resultEl = card?.querySelector('[data-role="result"]');
+    if (resultEl) {
+      resultEl.hidden = false;
+      resultEl.className = `proposal-result ${simulation.verdict.level}`;
+      resultEl.textContent =
+        `${simulation.changed.toLocaleString()} affected · ${pct(simulation.share)} · ` +
+        simulation.verdict.label;
+    }
+
+    if (card) card.querySelector('[data-action="apply"]').hidden = false;
     setStatus(`Rehearsed: ${simulation.changed.toLocaleString()} identities affected.`);
   } catch (error) {
-    setStatus(error.message, "error");
+    if (seq === simulationSeq) setStatus(error.message, "error");
   } finally {
-    button.disabled = false;
-    button.textContent = "Rehearse change";
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Rehearse change";
+    }
   }
 }
 
@@ -220,7 +303,10 @@ async function onApply(proposalId, button) {
   button.disabled = true;
   button.textContent = "Applying…";
   try {
-    await request("/apply", { method: "POST", body: JSON.stringify({ proposalId }) });
+    const value = proposalValues.get(proposalId);
+    const body = { proposalId };
+    if (value !== undefined) body.value = value;
+    await request("/apply", { method: "POST", body: JSON.stringify(body) });
     setStatus("Applied to Flagsmith. Refreshing configuration…", "ok");
     await load();
     els.reportHint.textContent = "applied";
@@ -231,12 +317,29 @@ async function onApply(proposalId, button) {
   }
 }
 
+els.proposals.addEventListener("input", (event) => {
+  const slider = event.target.closest('input[data-role="slider"]');
+  if (!slider) return;
+
+  const card = slider.closest(".proposal");
+  const proposalId = card.dataset.id;
+  const proposal = state.proposals.find((entry) => entry.id === proposalId);
+  const readout = card.querySelector('[data-role="readout"]');
+  if (readout && proposal) readout.textContent = displayProposalValue(proposal, slider.value);
+
+  scheduleSimulate(proposalId, Number(slider.value));
+});
+
 els.proposals.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
+
   const card = button.closest(".proposal");
   const proposalId = card.dataset.id;
-  if (button.dataset.action === "simulate") onSimulate(proposalId, button);
+  const slider = card.querySelector('input[data-role="slider"]');
+  const value = slider ? Number(slider.value) : undefined;
+
+  if (button.dataset.action === "simulate") onSimulate(proposalId, button, value);
   if (button.dataset.action === "apply") onApply(proposalId, button);
 });
 
@@ -247,6 +350,7 @@ async function load() {
     els.envBadge.classList.remove("muted");
 
     renderExperiment(state.experiment);
+    proposalValues.clear();
     renderProposals(state.proposals);
     ensurePopulation();
 

@@ -50,6 +50,25 @@ function readBody(request) {
   });
 }
 
+function coerceValue(raw) {
+  if (raw === undefined || raw === null || raw === "") return undefined;
+  const numeric = Number(raw);
+  return Number.isFinite(numeric) ? numeric : undefined;
+}
+
+/** A slider supplies a value; the proposal supplies the kind of change. */
+function withValue(mutation, value) {
+  if (value === undefined) return mutation;
+  if (mutation.kind === "segment-rule" || mutation.kind === "feature-value") {
+    return { ...mutation, value };
+  }
+  return mutation;
+}
+
+function cacheKey(proposalId, value) {
+  return `${proposalId}:${value ?? "default"}`;
+}
+
 function send(response, status, payload) {
   response.statusCode = status;
   response.setHeader("content-type", "application/json");
@@ -149,16 +168,21 @@ function preflightPlugin(settings) {
       if (request.method === "POST" && route === "/simulate") {
         const body = await readBody(request);
         const document = await fetchDocument(true);
-        const proposal = proposalById(document, body.proposalId);
+        const base = proposalById(document, body.proposalId);
+        const value = coerceValue(body.value);
+        const proposal = { ...base, mutation: withValue(base.mutation, value) };
         const startedAt = Date.now();
         const result = simulate({
           document,
           mutation: proposal.mutation,
           count: Math.min(Math.max(Number(body.count) || 5000, 100), 20_000),
         });
-        proposalCache.set(proposal.id, { proposal, result });
+        proposalCache.set(cacheKey(base.id, value), { proposal, result });
         send(response, 200, {
-          proposalId: proposal.id,
+          proposalId: base.id,
+          value: value ?? null,
+          mutation: proposal.mutation,
+          previousValue: base.previousValue ?? null,
           ...result,
           elapsedMs: Date.now() - startedAt,
         });
@@ -168,14 +192,16 @@ function preflightPlugin(settings) {
       if (request.method === "POST" && route === "/apply") {
         const body = await readBody(request);
         const document = await fetchDocument(true);
-        const proposal = proposalById(document, body.proposalId);
-        const simulated = proposalCache.get(proposal.id);
+        const base = proposalById(document, body.proposalId);
+        const value = coerceValue(body.value);
+        const simulated = proposalCache.get(cacheKey(base.id, value));
         if (!simulated) {
           send(response, 409, {
-            error: "Simulate this proposal before applying it.",
+            error: "Simulate this exact value before applying it.",
           });
           return;
         }
+        const proposal = { ...base, mutation: withValue(base.mutation, value) };
         const outcome = await applyProposal({
           config: { apiUrl, environmentKey: settings.environmentKey, adminKey },
           document,

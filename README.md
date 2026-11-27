@@ -45,7 +45,8 @@ Given a proposed change — a segment boundary, a feature value, or a feature to
 2. builds a Flagsmith `EnvironmentModel` from it, and a second model from a copy with the change applied;
 3. evaluates the same sampled identities against both;
 4. diffs the results per identity and per flag;
-5. prints the blast radius, and in the CLI, fails the process above a threshold.
+5. prints the blast radius, and in the CLI, fails the process above a threshold;
+6. in the UI, exposes a slider on every numeric proposal — drag the threshold and the comparison re-runs, with the affected count shown on the card itself.
 
 The UI adds an approval step: a change must be rehearsed before the apply button unlocks, and applying takes two clicks. The CLI requires `--yes`.
 
@@ -53,7 +54,7 @@ It also reads the running experiment's results, so the evidence behind a change 
 
 ### The population view
 
-![Preflight rehearsing a VIP threshold change](docs/population.png)
+![Preflight with the VIP threshold dragged to $1,500](docs/slider-1500.png)
 
 Every point is one identity from the same 5,004-identity sample: X is lifetime value, Y is order count, Z is country. Points stay gray while their configuration is unchanged; the ones a rehearsal would move are redrawn larger and red. The two outlines mark the VIP boundary before and after the change, so the slice between them is the blast radius.
 
@@ -189,6 +190,7 @@ Three details worth knowing:
 - `npm run build` — clean Vite build.
 - `preflight verify --count 25` — 29 identities, 174 flag decisions, zero divergence from `@flagsmith/nodejs`.
 - `preflight check --proposal tighten-vip` — 1,271 / 5,004 changed (25.4%), exit code 1 at `--max-blast 15`.
+- Slider rehearsal in the UI: VIP threshold dragged from $1,000 to $1,500 → 2,517 / 5,004 (50.3%), with the card, report and population view all updating.
 - `preflight check --proposal retire-beta` — 5,004 / 5,004 changing, because the Beta cohort override shadows the default.
 - Segment-rule apply round-trip against a live instance: `500 → 1000 → 500`, each step read back from the environment document.
 - Feature-value apply round-trip: `50 → 30 → 50`.
