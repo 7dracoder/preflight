@@ -6,20 +6,20 @@ Preflight — rehearse a Flagsmith change before it ships (5,004 identities, exp
 
 **Description**
 
-A one-line Flagsmith segment edit can re-price thousands of customers. Preflight rehearses the change against 5,004 real identities using Flagsmith's own flag engine, explains every affected user, audits targeting that can never fire, and gates the rollout in CI.
+The film opens with Tanmay and the flag edit that started it: one rule change sent a VIP-only price to every customer, and the dashboard never showed who that was. Preflight rehearses the change against 5,004 real identities using Flagsmith's own flag engine, explains every affected user, audits targeting that can never fire, and gates the rollout in CI.
 
 Built for WeMakeDevs × Flagsmith Toggle Wars, Track 03 — Build on Open Source Flagsmith.
 
 What the film shows:
 
-0:00 A flag change is a production change
-0:07 The dashboard shows the rule, not the people
-0:13 Rehearse: 1,271 identities, 25.4%, 387 ms
+0:00 Hi, I'm Tanmay — one flag edit sent the VIP price to everyone
+0:07 The dashboard showed the rule, not the 5,004 people
+0:13 So I built Preflight: rehearse on live Flagsmith data
 0:25 Why: every identity attributed to "left VIP"
 0:34 The population: 5,004 dots, red is a different answer
-0:45 Targeting audit: the beta default is never served
+0:45 "I've merged changes like that blind" + targeting audit
 0:57 CI gate: exit 1 above a 15% blast radius
-1:09 Rehearse. Explain. Audit. Gate.
+1:09 Rehearse. Explain. Audit. Gate. — I'm Tanmay
 
 How it works: Preflight loads the environment document with a server-side SDK key, builds two Flagsmith EnvironmentModels (current and proposed), and evaluates the same identities against both. No targeting logic is reimplemented, so a simulated decision cannot drift from production. `verify` compares Preflight with the official @flagsmith/nodejs SDK identity by identity: zero divergences.
 

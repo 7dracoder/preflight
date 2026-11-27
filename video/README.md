@@ -11,9 +11,9 @@ An 84-second product film built with [Bang Motion](https://github.com/bangtutori
 
 | Time | Beat | Evidence shown |
 |---|---|---|
-| 0:00 | A flag change is a production change | The proposal, the 1,271 identities |
-| 0:07 | The dashboard shows the rule, not the people | Live experiment + proposals |
-| 0:13 | Rehearse | Real 25.4% result from the engine, 387 ms |
+| 0:00 | Hi, I'm Tanmay — one flag edit sent the VIP price to everyone | The proposal, the 1,271 identities |
+| 0:07 | The dashboard showed the rule, not the 5,004 people | Live experiment + proposals |
+| 0:13 | So I built Preflight: rehearse on live Flagsmith data | Real 25.4% result from the engine, 387 ms |
 | 0:25 | Why | Every changed identity attributed to “Left VIP” |
 | 0:34 | The population | 96 real frames captured from the rotating Three.js view |
 | 0:45 | Targeting audit | “Default value of beta_invite is never served”, stamped |
@@ -52,7 +52,7 @@ FF=node_modules/ffmpeg-static/ffmpeg.exe
 
 ## Voice
 
-The narration is generated per scene (`tools/make-voice.mjs`) and each line is fitted to its fixed slot, so replacing the voice never shifts the edit.
+The narration is generated per scene (`tools/make-voice.mjs`) and each line is fitted to its fixed slot, so replacing the voice never shifts the edit. It opens with Tanmay and the incident that prompted the project, then keeps every product beat on its scene; edit the two opening lines and the sign-off in `LINES` to tell the real version of that story.
 
 ```bash
 # Edge (default): a natural, conversational young male.
