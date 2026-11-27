@@ -13,7 +13,6 @@
     "preview": "vite preview --host 127.0.0.1",
     "setup": "node setup.mjs",
     "preflight": "node bin/preflight.cjs",
-    "check": "node bin/preflight.cjs check --all",
     "verify": "node bin/preflight.cjs verify"
   },
   "devDependencies": {
