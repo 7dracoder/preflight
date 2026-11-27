@@ -1,95 +1,107 @@
 1
-00:00:00,300 --> 00:00:03,700
+00:00:00,300 --> 00:00:03,877
 Hi. This all started with one flag edit, and
-one bad call.
+one bad call I still think about.
 
 2
-00:00:04,000 --> 00:00:08,650
+00:00:04,312 --> 00:00:08,663
 Last year, that edit sent our VIP price to
-every single customer at once.
+every single customer at once, in production.
 
 3
-00:00:08,950 --> 00:00:13,400
+00:00:08,923 --> 00:00:13,594
 The dashboard showed the rule, but not the
-5,004 people it moved, or why.
+5,004 people it moved, or who they were.
 
 4
-00:00:13,700 --> 00:00:18,779
+00:00:13,908 --> 00:00:18,584
 So I built Preflight. It rehearses your change
 on your live Flagsmith data:
 
 5
-00:00:18,819 --> 00:00:22,846
+00:00:18,634 --> 00:00:23,598
 the same 5,004 identities, the same engine
-production runs.
+production runs, so nothing drifts.
 
 6
-00:00:23,200 --> 00:00:24,859
-Before and after.
+00:00:24,123 --> 00:00:25,931
+Before and after, side by side.
 
 7
-00:00:25,200 --> 00:00:32,200
-1,271 customers get a different answer. That's
-25.4 percent, found in 387 milliseconds.
+00:00:26,246 --> 00:00:29,122
+1,271 customers get a different answer.
 
 8
-00:00:32,500 --> 00:00:35,400
-They left VIP, so their price reverts.
+00:00:29,172 --> 00:00:34,398
+That's 25.4 percent of everyone we tested,
+found in 387 milliseconds.
 
 9
-00:00:35,700 --> 00:00:40,700
-Every dot is a real identity: its value, its
-orders, its country, from real data.
+00:00:35,011 --> 00:00:38,234
+They left VIP, so their price quietly reverts.
 
 10
-00:00:41,000 --> 00:00:45,100
-Red is a different answer. That's the blast
-radius, and it's the only thing that matters.
+00:00:38,383 --> 00:00:43,606
+Every dot is a real identity: its value, its
+orders, its country, pulled from real data.
 
 11
-00:00:45,400 --> 00:00:49,200
-I've merged changes like that blind, more than
-once. I won't again.
+00:00:44,219 --> 00:00:47,673
+Red is a different answer. That's the blast
+radius, and it's the only number that matters.
 
 12
-00:00:49,500 --> 00:00:52,773
+00:00:47,723 --> 00:00:51,643
+I've merged changes like that blind, more than
+once. I won't do it again.
+
+13
+00:00:51,703 --> 00:00:54,367
 Preflight's audit found a rule that's never
 served:
 
-13
-00:00:52,813 --> 00:00:57,100
+14
+00:00:54,417 --> 00:00:57,879
 one segment overrides everyone, so editing it
 does nothing at all.
 
-14
-00:00:57,400 --> 00:01:02,450
+15
+00:00:57,929 --> 00:00:59,469
+It looks live, but it isn't.
+
+16
+00:00:59,839 --> 00:01:04,091
 In CI, one command fails the pull request
 whenever a change goes over your blast-radius
 
-15
-00:01:02,490 --> 00:01:02,900
-budget.
+17
+00:01:04,141 --> 00:01:05,428
+budget, before it merges.
 
-16
-00:01:03,200 --> 00:01:08,064
+18
+00:01:05,499 --> 00:01:09,060
 Nothing writes to production until a real
 human approves it. Every time, no exceptions.
 
-17
-00:01:08,104 --> 00:01:09,400
+19
+00:01:09,110 --> 00:01:10,114
 That's the whole point.
 
-18
-00:01:09,700 --> 00:01:13,700
-Rehearse. Explain. Audit. Gate. That's the
-whole loop, every time.
-
-19
-00:01:14,000 --> 00:01:19,000
-Preflight is open source, built on Flagsmith's
-own engine, and free to run.
-
 20
-00:01:19,300 --> 00:01:23,700
+00:01:10,374 --> 00:01:13,862
+Rehearse. Explain. Audit. Gate. That's the
+whole loop, every single time.
+
+21
+00:01:14,076 --> 00:01:18,350
+Preflight is open source, built on Flagsmith's
+own engine, and free to run right now.
+
+22
+00:01:18,720 --> 00:01:21,922
 Try it on your next flag change, before it
-reaches production. It's one command.
+reaches production.
+
+23
+00:01:21,972 --> 00:01:23,700
+It's one command, and it's free.
