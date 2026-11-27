@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preflight — rehearse the change</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+  :root{
+    --paper:#fffdf9; --paper-2:#f8efe3; --sand:#e8ddd2;
+    --ink:#2a211b; --muted:#7a6a5f; --accent:#b4572b;
+    --high:#b23a1f; --olive:#5b7a3d;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#1b1310}
+  body{font-family:"IBM Plex Mono",monospace;color:var(--ink)}
+
+  #stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;
+    transform:translate(-50%,-50%) scale(1);overflow:hidden;background:var(--paper)}
+  #world{position:absolute;left:0;top:0;width:3400px;height:2400px;transform-origin:0 0;will-change:transform}
+  .paper{position:absolute;inset:0;
+    background:
+      radial-gradient(1100px 720px at 16% 6%, #fff5e6 0%, rgba(255,245,230,0) 62%),
+      radial-gradient(1000px 720px at 84% 24%, #f7e5cf 0%, rgba(247,229,207,0) 58%),
+      radial-gradient(900px 600px at 50% 92%, #f6e8d7 0%, rgba(246,232,215,0) 60%),
+      var(--paper)}
+  .grid{position:absolute;inset:0;opacity:.55;
+    background-image:radial-gradient(#e6d5c1 1px, transparent 1px);
+    background-size:20px 20px}
+  .blob{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none;opacity:.55}
+  .b1{width:900px;height:900px;left:-260px;top:-280px;background:radial-gradient(circle,#ffe3be,transparent 68%)}
+  .b2{width:820px;height:820px;right:-200px;top:400px;background:radial-gradient(circle,#f3c9a6,transparent 68%)}
+  .b3{width:760px;height:760px;left:900px;bottom:-300px;background:radial-gradient(circle,#ffe8cd,transparent 70%)}
+
+  /* ---------- the product window ---------- */
+  #app{position:absolute;left:160px;top:90px;width:1600px;
+    filter:drop-shadow(0 42px 80px rgba(64,38,22,.20))}
+  .chrome{height:46px;border-radius:14px 14px 0 0;background:#f3e9dc;
+    border:1px solid var(--sand);border-bottom:none;display:flex;align-items:center;gap:8px;padding:0 18px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#d8c5b1}
+  .dot:first-child{background:#dd9c86}
+  .addr{margin-left:14px;flex:1;height:26px;border-radius:7px;background:#fbf4ea;
+    border:1px solid #ecdfd0;display:flex;align-items:center;padding:0 12px;
+    font-size:12px;letter-spacing:.04em;color:#9a8878}
+  .addr b{font-weight:500;color:#6f5d4e}
+  #shot{display:block;width:1600px;border-radius:0 0 14px 14px;border:1px solid var(--sand);border-top:none}
+
+  /* live 3D frames sit exactly on the canvas in the screenshot */
+  #reel{position:absolute;left:639px;top:679px;width:742px;height:320px;overflow:hidden;z-index:3;background:#fffdf9}
+  #reel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+  #reel img.on{opacity:1}
+
+  /* cream cover that hides the result before the rehearsal */
+  #cover{position:absolute;left:637px;top:122px;width:746px;height:489px;background:var(--paper);
+    border:1px solid var(--sand);border-radius:10px;z-index:4;transform-origin:100% 50%;
+    display:flex;align-items:center;justify-content:center}
+  .cover-inner{width:62%;text-align:center}
+  #cover span{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#a08d7c}
+  #cover b{display:block;margin-top:14px;font-family:"Fraunces",serif;font-weight:500;
+    font-size:30px;letter-spacing:-.02em;color:#5e4a3b}
+  .cover-line{display:block;height:2px;margin-top:26px;background:var(--sand);border-radius:2px;overflow:hidden}
+  .cover-line i{display:block;height:100%;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:0 50%}
+  #cover:after{content:"";position:absolute;right:-1px;top:0;bottom:0;width:3px;background:var(--accent);opacity:.85}
+
+  .cursor{position:absolute;left:0;top:0;z-index:8;width:30px;height:30px;opacity:0;
+    transform:translate(760px,840px)}
+  .ring{position:absolute;left:0;top:0;z-index:7;width:54px;height:54px;margin:-27px 0 0 -27px;
+    border:2px solid var(--accent);border-radius:50%;opacity:0;transform:scale(.3)}
+
+  .markbox{position:absolute;left:637px;top:1096px;width:746px;height:69px;z-index:5;
+    border:2px solid var(--accent);border-radius:8px;opacity:0;transform:scaleX(0);transform-origin:0 50%}
+  .underline{position:absolute;left:657px;top:418px;width:58px;height:3px;background:var(--accent);
+    z-index:5;transform:scaleX(0);transform-origin:0 50%;border-radius:2px}
+  .flagglow{position:absolute;left:647px;top:445px;width:726px;height:100px;z-index:4;
+    background:linear-gradient(90deg,rgba(180,87,43,.10),rgba(180,87,43,0));opacity:0;pointer-events:none}
+
+  /* ---------- terminal ---------- */
+  #terminal{position:absolute;left:160px;top:1870px;width:1500px;border-radius:16px;overflow:hidden;
+    background:#241b15;border:1px solid #3a2b22;box-shadow:0 40px 90px rgba(46,26,14,.30);opacity:0}
+  .term-bar{display:flex;align-items:center;gap:8px;padding:13px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .term-bar .dot{background:#5a463a}
+  .term-bar .dot:first-child{background:#c4694c}
+  .term-title{margin-left:12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a08d7c}
+  .term-body{padding:26px 30px 30px;font-size:19px;line-height:1.72;white-space:normal;color:#f8f0e7}
+  .term-body .dim{color:#bda895}
+  .term-body .red{color:#ff9878}
+  .term-body .green{color:#adc98a}
+  .term-line{opacity:0}
+  .term-cmd{color:#f8f0e7}
+  .typewrap{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom;
+    clip-path:inset(0 100% 0 0)}
+  .caret{display:inline-block;width:9px;height:19px;background:#f8f0e7;vertical-align:-3px;margin-left:2px;opacity:0}
+
+  /* ---------- end card ---------- */
+  #divider{position:absolute;left:2080px;top:120px;width:2px;height:1500px;background:linear-gradient(180deg,transparent,rgba(180,87,43,.35),transparent)}
+  #endcard{position:absolute;left:2400px;top:250px;width:900px}
+  .ring-big{position:absolute;left:-120px;top:-140px;width:640px;height:640px;border-radius:50%;
+    border:1px solid rgba(180,87,43,.28)}
+  .ring-big:after{content:"";position:absolute;inset:38px;border-radius:50%;border:1px dashed rgba(180,87,43,.20)}
+  .end-mark{font-size:54px;color:var(--accent);margin-bottom:6px}
+  .end-name{font-family:"Fraunces",serif;font-weight:500;font-size:168px;line-height:.9;
+    letter-spacing:-.045em;color:var(--ink)}
+  .end-pills{display:flex;gap:12px;margin-top:44px}
+  .pill{border:1px solid var(--sand);background:rgba(255,253,249,.8);border-radius:999px;
+    padding:10px 18px;font-size:15px;letter-spacing:.02em;color:#5e4a3b;opacity:0}
+  .end-url{margin-top:52px;font-size:16px;letter-spacing:.03em;color:var(--accent);opacity:0}
+  .end-meta{margin-top:12px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a08d7c;opacity:0}
+
+  /* ---------- screen type ---------- */
+  #hud{position:absolute;inset:0;pointer-events:none;z-index:30}
+  .scrim{position:absolute;left:0;right:0;bottom:0;height:340px;
+    background:linear-gradient(180deg,rgba(255,253,249,0),rgba(255,253,249,.90) 58%,rgba(255,253,249,.97))}
+  .say{position:absolute;left:84px;bottom:104px;max-width:1180px;
+    font-family:"Fraunces",serif;font-weight:500;font-size:86px;line-height:.98;
+    letter-spacing:-.035em;color:var(--ink);opacity:0}
+  .say em{font-style:normal;color:var(--accent)}
+  .say.up{top:92px;bottom:auto}
+  .meta.up{top:96px;bottom:auto}
+  .tag{position:absolute;left:84px;top:52px;font-size:12px;letter-spacing:.20em;
+    text-transform:uppercase;color:#a08d7c;opacity:0}
+  .meta{position:absolute;right:84px;bottom:108px;text-align:right;
+    font-size:12px;letter-spacing:.10em;text-transform:uppercase;color:#8f7b69;opacity:0}
+  .meta b{display:block;font-size:22px;letter-spacing:-.01em;color:var(--ink);font-weight:500;
+    text-transform:none;margin-bottom:4px}
+  .stamp{position:absolute;left:1392px;top:1014px;z-index:6;transform:rotate(-7deg);
+    border:2px solid var(--high);color:var(--high);border-radius:6px;padding:6px 12px;
+    font-size:13px;letter-spacing:.16em;text-transform:uppercase;opacity:0;background:rgba(255,253,249,.85)}
+
+  .vignette{position:absolute;inset:0;pointer-events:none;z-index:20;
+    background:radial-gradient(ellipse 78% 70% at 50% 48%,transparent 58%,rgba(74,46,28,.10) 100%)}
+  .grain{position:absolute;inset:0;pointer-events:none;z-index:25;opacity:.055;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .scan{position:absolute;left:0;right:0;top:-40px;height:1px;z-index:24;
+    background:linear-gradient(90deg,transparent,rgba(180,87,43,.35),transparent);opacity:.55}
+
+  #ui{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:none;gap:12px;
+    align-items:center;padding:10px 14px;border-radius:12px;background:rgba(36,27,21,.92);
+    color:#f8f0e7;font-size:12px;z-index:100}
+  #ui.on{display:flex}
+  #ui button{background:#3a2b22;border:0;color:#f8f0e7;padding:7px 12px;border-radius:7px;font:inherit;cursor:pointer}
+  #scrub{width:360px;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world">
+    <div class="paper"></div>
+    <div class="grid" id="grid"></div>
+    <i class="blob b1" id="blob1"></i>
+    <i class="blob b2" id="blob2"></i>
+    <i class="blob b3" id="blob3"></i>
+
+    <div id="app">
+      <div class="chrome">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <div class="addr"><b>preflight</b>&nbsp;· Production · marigold-supply</div>
+      </div>
+      <img id="shot" src="assets/app-full.png" alt="">
+      <div id="reel"></div>
+      <div id="cover">
+        <div class="cover-inner">
+          <span>evaluating 5,004 identities</span>
+          <b>VIP · lifetime_value 500 → 1,000</b>
+          <i class="cover-line"><i id="coverFill"></i></i>
+        </div>
+      </div>
+      <div class="flagglow" id="flagglow"></div>
+      <div class="underline" id="underline"></div>
+      <div class="markbox" id="markbox"></div>
+      <div class="stamp" id="stamp">never served</div>
+      <div class="ring" id="ring"></div>
+      <svg class="cursor" id="cursor" viewBox="0 0 24 24" fill="none">
+        <path d="M4 2.5 20 12l-7.2 1.6L9.4 21 4 2.5Z" fill="#2a211b" stroke="#fffdf9" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div id="terminal">
+      <div class="term-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="term-title">preflight · ci</span>
+      </div>
+      <div class="term-body">
+        <div><span class="dim">$</span> <span class="typewrap"><span class="term-cmd" id="termCmd">preflight check --proposal tighten-vip --max-blast 15</span></span><span class="caret" id="caret"></span></div>
+        <div class="term-line" data-line="2">&nbsp;</div>
+        <div class="term-line" data-line="3">  <span class="dim">Change</span>    Raise the VIP threshold</div>
+        <div class="term-line" data-line="4">  <span class="dim">Sample</span>    5,004 identities · 387 ms</div>
+        <div class="term-line" data-line="5">&nbsp;</div>
+        <div class="term-line" data-line="6">  <span class="dim">1,271 changed</span>  (25.4%)   <span class="red">HIGH BLAST RADIUS</span></div>
+        <div class="term-line" data-line="7">&nbsp;</div>
+        <div class="term-line" data-line="8">  <span class="dim">why</span></div>
+        <div class="term-line" data-line="9">    Left VIP  1271</div>
+        <div class="term-line" data-line="10">&nbsp;</div>
+        <div class="term-line" data-line="11">  <span class="red">FAIL</span>  1 change(s) above --max-blast 15%</div>
+        <div class="term-line" data-line="12"><span class="dim">$</span> echo $?   <span class="green">→ 1</span></div>
+      </div>
+    </div>
+
+    <div id="divider"></div>
+    <div id="endcard">
+      <div class="ring-big"></div>
+      <div class="end-mark" id="endMark">▷</div>
+      <div class="end-name" id="endName">Preflight</div>
+      <div class="end-pills">
+        <span class="pill">Rehearse</span>
+        <span class="pill">Explain</span>
+        <span class="pill">Audit</span>
+        <span class="pill">Gate</span>
+      </div>
+      <div class="end-url" id="endUrl">github.com/7dracoder/preflight</div>
+      <div class="end-meta" id="endMeta">built on Flagsmith's own engine</div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div class="scrim" id="scrim"></div>
+    <div class="tag" id="tag">PREFLIGHT&nbsp;&nbsp;/&nbsp;&nbsp;FLAGSMITH</div>
+
+    <div class="say" id="s1">Your dashboard shows the rule.</div>
+    <div class="say" id="s2">This one moves <em>1,271</em> customers.</div>
+    <div class="say" id="s3">Not the 5,004 people it moves.</div>
+    <div class="say" id="s4">Rehearse it.</div>
+    <div class="say" id="s5">1,271 identities, explained.</div>
+    <div class="say" id="s6">They all left <em>VIP</em>.</div>
+    <div class="say up" id="s7">Every dot is a real identity.</div>
+    <div class="say up" id="s8">Red is a different answer.</div>
+    <div class="say" id="s9">Now audit the targeting.</div>
+    <div class="say" id="s10">This default is never served.</div>
+    <div class="say" id="s11">Gate it in CI.</div>
+    <div class="say" id="s12">Exit 1. Nothing shipped.</div>
+
+    <div class="meta" id="m1"><b>25.4%</b>of 5,004 · 387 ms</div>
+    <div class="meta" id="m2"><b>1,271</b>left VIP</div>
+    <div class="meta" id="m4"><b>1 high</b>4 notes · 5,004 scanned</div>
+    <div class="meta" id="m5"><b>exit 1</b>above 15% blast radius</div>
+  </div>
+
+  <div class="vignette"></div>
+  <div class="scan" id="scan"></div>
+  <div class="grain"></div>
+</div>
+
+<audio id="vo" src="assets/vo.mp3" preload="auto"></audio>
+
+<div id="ui">
+  <button id="btn-play">Pause</button>
+  <button id="btn-restart">Restart</button>
+  <input id="scrub" type="range" min="0" max="84" step="0.01" value="0">
+  <span id="clock">0.00</span>
+</div>
+
+<script>
+const DURATION = 84;
+const APP = { x: 160, y: 90, chrome: 46 };
+const REEL_FRAMES = 96;
+const clean = new URLSearchParams(location.search).has("clean");
+const debug = new URLSearchParams(location.search).has("debug");
+const world = document.getElementById("world");
+const stage = document.getElementById("stage");
+const tl = gsap.timeline({ paused: true });
+
+/* The stage is authored at 1920x1080; the window only zooms it. */
+function fitStage() {
+  const scale = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${scale})`;
+}
+fitStage();
+addEventListener("resize", fitStage);
+
+/* Camera: centre a page coordinate in the 1920x1080 frame. */
+function frame(pageX, pageY, scale) {
+  const cx = APP.x + pageX;
+  const cy = APP.y + APP.chrome + pageY;
+  return { x: 960 - cx * scale, y: 540 - cy * scale, scale };
+}
+function cam(pageX, pageY, scale, at, duration = 2.2, ease = "power3.inOut") {
+  tl.to(world, { ...frame(pageX, pageY, scale), duration, ease }, at);
+}
+function camWorld(wx, wy, scale, at, duration = 2.2, ease = "power3.inOut") {
+  tl.to(world, { x: 960 - wx * scale, y: 540 - wy * scale, scale, duration, ease }, at);
+}
+
+/* Text helpers. One statement, one label, never three levels. */
+function say(el, inAt, outAt) {
+  tl.fromTo(el, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", immediateRender: false }, inAt);
+  tl.to(el, { opacity: 0, y: -18, duration: 0.4, ease: "power2.in" }, outAt);
+}
+function meta(el, inAt, outAt) {
+  tl.fromTo(el, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", immediateRender: false }, inAt);
+  tl.to(el, { opacity: 0, duration: 0.35 }, outAt);
+}
+
+/* Start tight on the proposal, then pull back into the page. */
+gsap.set(world, frame(418, 492, 1.18));
+tl.to(world, { ...frame(418, 492, 1.18), duration: 0.1 }, 0);
+tl.to(world, { ...frame(800, 430, 0.86), duration: 3.4, ease: "power2.inOut" }, 3.0);
+
+say(document.getElementById("s1"), 0.8, 3.6);
+say(document.getElementById("s2"), 4.0, 6.7);
+tl.fromTo(document.getElementById("tag"), { opacity: 0 }, { opacity: 1, duration: 0.8 }, 0.4);
+meta(document.getElementById("m1"), 4.2, 6.7);
+
+/* The rule vs the people. */
+cam(418, 660, 1.18, 7.0, 2.0);
+say(document.getElementById("s3"), 10.0, 13.3);
+tl.to(world, { ...frame(1010, 784, 1.02), duration: 2.4, ease: "power2.inOut" }, 10.0);
+
+/* Rehearse: cursor, click, cover reveals the real result. */
+cam(418, 492, 1.5, 13.5, 1.9);
+say(document.getElementById("s4"), 13.9, 16.5);
+tl.fromTo("#cursor", { opacity: 0, x: 760, y: 840 }, { opacity: 1, x: 760, y: 840, duration: 0.3 }, 14.5);
+tl.to("#cursor", { x: 296, y: 556, duration: 1.1, ease: "power3.inOut" }, 15.0);
+tl.to("#ring", { opacity: 1, scale: 0.3, duration: 0.01 }, 16.18);
+tl.to("#ring", { opacity: 0, scale: 1.25, duration: 0.55, ease: "power2.out" }, 16.2);
+tl.to("#cursor", { opacity: 0, duration: 0.3 }, 16.45);
+tl.to("#cover", { scaleX: 0, duration: 1.15, ease: "power3.inOut" }, 17.35);
+tl.to("#cover .cover-inner", { opacity: 0, duration: 0.3 }, 17.35);
+tl.fromTo("#coverFill", { scaleX: 0 }, { scaleX: 1, duration: 16.3, ease: "none" }, 1.0);
+cam(1010, 320, 1.22, 17.0, 2.0);
+say(document.getElementById("s5"), 18.9, 24.7);
+meta(document.getElementById("m1"), 19.2, 24.7);
+tl.fromTo("#flagglow", { opacity: 0 }, { opacity: 1, duration: 0.8 }, 20.0);
+tl.to(world, { ...frame(1010, 320, 1.36), duration: 5.0, ease: "none" }, 19.4);
+
+/* Why: the causes. */
+cam(1010, 358, 1.55, 25.0, 1.7);
+say(document.getElementById("s6"), 25.5, 33.9);
+meta(document.getElementById("m2"), 26.0, 33.9);
+tl.to("#underline", { scaleX: 1, duration: 0.6, ease: "power3.out" }, 26.6);
+tl.to("#flagglow", { opacity: 1, duration: 0.6 }, 27.4);
+tl.to(world, { ...frame(1010, 430, 1.46), duration: 5.0, ease: "none" }, 28.2);
+
+/* Population: real frames from the live canvas. */
+tl.to("#scrim", { opacity: 0, duration: 0.6 }, 34.4);
+cam(1010, 793, 2.35, 34.5, 2.4);
+say(document.getElementById("s7"), 35.2, 40.7);
+tl.to(world, { ...frame(1010, 793, 2.45), duration: 5.0, ease: "none" }, 39.4);
+say(document.getElementById("s8"), 41.0, 44.8);
+
+const reel = { i: 0 };
+const reelEl = document.getElementById("reel");
+const frames = [];
+for (let index = 0; index < REEL_FRAMES; index += 1) {
+  const img = new Image();
+  img.src = `assets/pop-${String(index).padStart(2, "0")}.png`;
+  img.alt = "";
+  img.className = index === 0 ? "on" : "";
+  reelEl.appendChild(img);
+  frames.push(img);
+}
+function showFrame() {
+  const next = Math.round(reel.i);
+  frames.forEach((img, index) => img.classList.toggle("on", index === next));
+}
+tl.to(reel, { i: REEL_FRAMES - 1, duration: 9.4, ease: "none", snap: { i: 1 }, onUpdate: showFrame }, 35.4);
+
+/* Audit: the rule nobody can see. */
+tl.to("#scrim", { opacity: 1, duration: 0.6 }, 45.0);
+cam(1010, 1185, 1.24, 45.0, 2.2);
+say(document.getElementById("s9"), 45.5, 48.9);
+say(document.getElementById("s10"), 49.3, 56.9);
+meta(document.getElementById("m4"), 45.8, 56.9);
+tl.to("#markbox", { opacity: 1, duration: 0.01 }, 49.4);
+tl.to("#markbox", { scaleX: 1, duration: 0.75, ease: "power3.inOut" }, 49.5);
+tl.fromTo("#stamp", { opacity: 0, scale: 0.8, rotate: -14 }, { opacity: 1, scale: 1, rotate: -7, duration: 0.45, ease: "back.out(2)" }, 50.6);
+tl.to(world, { ...frame(1010, 1190, 1.32), duration: 6.0, ease: "none" }, 51.0);
+
+/* CI gate. */
+tl.to("#scrim", { opacity: 0, duration: 0.5 }, 57.0);
+camWorld(860, 2085, 0.9, 57.0, 2.1);
+tl.fromTo("#terminal", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 57.7);
+say(document.getElementById("s11"), 57.6, 62.5);
+say(document.getElementById("s12"), 62.9, 68.9);
+meta(document.getElementById("m5"), 63.0, 68.9);
+
+tl.fromTo(".typewrap", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 2.4, ease: "none" }, 59.0);
+tl.to("#caret", { opacity: 1, duration: 0.2 }, 61.3);
+
+const lineTimes = [61.4, 61.8, 62.2, 62.6, 63.0, 63.4, 63.8, 64.2, 64.7, 65.3];
+document.querySelectorAll(".term-line").forEach((line, index) => {
+  tl.to(line, { opacity: 1, duration: 0.18 }, lineTimes[index] ?? 65.3);
+});
+camWorld(860, 2133, 0.88, 66.2, 2.6);
+
+/* End card: travel past the page into the lockup. */
+tl.to("#hud", { opacity: 0, duration: 0.8 }, 69.2);
+tl.to("#divider", { opacity: 0, duration: 0.6 }, 73.6);
+camWorld(960, 1000, 0.47, 69.4, 2.4);
+camWorld(2850, 560, 1.0, 72.4, 2.4);
+tl.fromTo("#endName", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 1.1, ease: "power3.out" }, 73.6);
+tl.fromTo("#endMark", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.8, ease: "back.out(1.8)" }, 73.2);
+document.querySelectorAll(".pill").forEach((pill, index) => {
+  tl.fromTo(pill, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 74.6 + index * 0.28);
+});
+tl.fromTo("#endUrl", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6 }, 76.4);
+tl.fromTo("#endMeta", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 77.0);
+tl.to(world, { x: 960 - 2850 * 1.03, y: 540 - 560 * 1.03, scale: 1.03, duration: 6.0, ease: "none" }, 78.0);
+
+/* Background never sits still. */
+tl.to("#grid", { backgroundPosition: "120px 90px", duration: DURATION, ease: "none" }, 0);
+tl.to("#blob1", { x: 180, y: 90, scale: 1.12, duration: 40, ease: "sine.inOut" }, 0);
+tl.to("#blob2", { x: -140, y: -60, scale: 0.94, duration: 46, ease: "sine.inOut" }, 6);
+tl.to("#blob3", { x: 90, y: -80, scale: 1.08, duration: 38, ease: "sine.inOut" }, 18);
+tl.fromTo("#scan", { y: -40 }, { y: 1140, duration: 14, ease: "none", repeat: 5 }, 0);
+
+/* ---------------- playback ---------------- */
+window.OPENER = { tl, DURATION, ready: false };
+
+Promise.all(frames.map((img) => img.decode().catch(() => {})))
+  .then(() => document.fonts.ready)
+  .then(() => {
+    window.OPENER.ready = true;
+    if (!clean) {
+      tl.play(0);
+      const audio = document.getElementById("vo");
+      audio.volume = 0.95;
+      audio.play().catch(() => {
+        document.addEventListener("pointerdown", () => audio.play().catch(() => {}), { once: true });
+      });
+      tl.eventCallback("onComplete", () => {
+        tl.play(0);
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      });
+    }
+  });
+
+if (debug) {
+  const ui = document.getElementById("ui");
+  ui.classList.add("on");
+  const scrub = document.getElementById("scrub");
+  const clock = document.getElementById("clock");
+  const btn = document.getElementById("btn-play");
+  document.getElementById("btn-restart").onclick = () => { tl.play(0); };
+  btn.onclick = () => { if (tl.paused()) tl.play(); else tl.pause(); };
+  scrub.oninput = () => { tl.pause(); tl.time(Number(scrub.value)); };
+  setInterval(() => {
+    clock.textContent = tl.time().toFixed(2);
+    scrub.value = String(tl.time());
+    btn.textContent = tl.paused() ? "Play" : "Pause";
+  }, 120);
+}
+</script>
+</body>
+</html>

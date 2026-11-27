@@ -17,9 +17,9 @@ const Y_MIN = 0;
 const Y_MAX = 20;
 const Z_MAX = 5;
 
-const BASE_COLOR = 0xd3c7ba;
+const BASE_COLOR = 0xb1a08f;
 const CHANGED_COLOR = 0xb23a1f;
-const BEFORE_COLOR = 0xb3a596;
+const BEFORE_COLOR = 0xac9a88;
 const AFTER_COLOR = 0xb23a1f;
 
 const map = (value, inMin, inMax, outMin, outMax) =>
@@ -64,7 +64,7 @@ export function createPopulation(container, identities) {
     controls.autoRotate = false;
   });
 
-  const grid = new THREE.GridHelper(32, 32, 0xe8ddd2, 0xf4ece2);
+  const grid = new THREE.GridHelper(32, 32, 0xdfcdb9, 0xf0e3d3);
   grid.position.y = -7;
   scene.add(grid);
 
@@ -83,9 +83,9 @@ export function createPopulation(container, identities) {
       baseGeometry,
       new THREE.PointsMaterial({
         color: BASE_COLOR,
-        size: 0.055,
+        size: 0.08,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.8,
         depthWrite: false,
       }),
     ),
@@ -102,9 +102,9 @@ export function createPopulation(container, identities) {
       changedGeometry,
       new THREE.PointsMaterial({
         color: CHANGED_COLOR,
-        size: 0.14,
+        size: 0.17,
         transparent: true,
-        opacity: 0.9,
+        opacity: 1,
         depthWrite: false,
       }),
     ),

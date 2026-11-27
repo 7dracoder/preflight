@@ -9,3 +9,7 @@ dist/
 
 # CLI binding: contains the environment's client-side SDK key
 flagsmith.json
+
+# Demo film render artifacts
+video/frames/
+video/node_modules/

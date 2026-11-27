@@ -6,6 +6,14 @@ Flagsmith tells you what your configuration *is*. Preflight tells you what chang
 
 A one-line segment edit can silently re-price thousands of customers. The dashboard shows you the rule; it does not show you the people the rule moves. Preflight evaluates your real configuration and a proposed one against the same sample of identities, using **Flagsmith's own flag engine**, and reports exactly who ends up with something different — **why** each of them moved, and which targeting rules can never fire at all.
 
+## Demo
+
+[Watch the 84-second demo](docs/preflight-demo.mp4) — one continuous camera pass through the real app: the rehearsal, the 1,271 identities it moves, the 3D population, the targeting audit, and the CI gate.
+
+[![Preflight demo](docs/preflight-demo-poster.png)](docs/preflight-demo.mp4)
+
+The film is built with [Bang Motion](https://github.com/bangtutorial/bang-motion) from real captures of this app; rebuild instructions and the shot list are in [`video/README.md`](video/README.md).
+
 ```
 $ preflight check --proposal tighten-vip --max-blast 15
 

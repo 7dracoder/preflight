@@ -1,0 +1,69 @@
+# Preflight — demo film
+
+An 84-second product film built with [Bang Motion](https://github.com/bangtutorial/bang-motion) (MIT): one continuous camera path through the real app, real captures of the 3D population, and a frame-exact MP4 export. No screen recording, no slides.
+
+## Watch
+
+- `../docs/preflight-demo.mp4` — the rendered film.
+- `index.html` — the same film in a browser, autoplay + loop. `?debug=1` adds a scrub bar; `?clean=1` holds frame 0 for rendering.
+
+## What is in it
+
+| Time | Beat | Evidence shown |
+|---|---|---|
+| 0:00 | A flag change is a production change | The proposal, the 1,271 identities |
+| 0:07 | The dashboard shows the rule, not the people | Live experiment + proposals |
+| 0:13 | Rehearse | Real 25.4% result from the engine, 387 ms |
+| 0:25 | Why | Every changed identity attributed to “Left VIP” |
+| 0:34 | The population | 96 real frames captured from the rotating Three.js view |
+| 0:45 | Targeting audit | “Default value of beta_invite is never served”, stamped |
+| 0:57 | CI gate | `preflight check` exits 1 above 15% blast radius |
+| 1:09 | End card | Repo URL, four verbs, built on Flagsmith's engine |
+
+## Rebuild
+
+The film reads captures of the running app, so start it first:
+
+```bash
+npm run build
+npm start                     # http://127.0.0.1:8787
+```
+
+Then, from the repo root:
+
+```bash
+cd video && npm install       # puppeteer + ffmpeg-static
+
+node tools/capture.mjs        # app screenshot, layout boxes, 96 population frames
+node tools/serve.mjs          # http://127.0.0.1:5199 in another terminal
+node tools/snap.mjs           # optional key frames in .local/keys
+node tools/export.mjs         # 2,520 PNG frames -> video/frames/
+```
+
+Encode with sound:
+
+```bash
+FF=node_modules/ffmpeg-static/ffmpeg.exe
+"$FF" -y -framerate 30 -i frames/f%05d.png -i assets/vo.mp3 \
+  -filter_complex "[1:a]apad=whole_dur=84[a]" -map 0:v -map "[a]" \
+  -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium \
+  -c:a aac -b:a 192k -movflags +faststart ../docs/preflight-demo.mp4
+```
+
+## Voice
+
+The narration is generated per scene (`tools/make-voice.mjs`) and each line is fitted to its fixed slot, so replacing the voice never shifts the edit.
+
+```bash
+# ElevenLabs: put a valid key in .local/eleven.key (gitignored), pick a voice, then:
+VOICE_ID=<id> node tools/make-voice.mjs
+
+# Timing-only scratch voice:
+SCRATCH=1 node tools/make-voice.mjs
+```
+
+`tools/pick-voice.mjs` lists young Indian male voices from the ElevenLabs shared library.
+
+## Credits
+
+Structure and export method follow Bang Motion v1.19 by Bang Tutorial, MIT. All product footage is from this repository's own app.
