@@ -3,15 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Marigold Supply Co. — Flagsmith-powered storefront</title>
+    <title>Flagsmith X-Ray — see why every user gets the flag they get</title>
     <meta
       name="description"
-      content="A working storefront where Flagsmith remote config, segments and experiments control the real checkout."
+      content="Explains every Flagsmith decision for a given identity, and sweeps hundreds of synthetic visitors to find configuration that can never fire."
     />
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app" class="app">
-      <div class="boot">Connecting to Flagsmith…</div>
+      <div class="boot">
+        <span class="pulse"></span> Connecting to Flagsmith…
+      </div>
     </div>
     <script type="module" src="/src/app.js"></script>
   </body>

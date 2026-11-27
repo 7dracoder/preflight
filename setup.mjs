@@ -63,6 +63,15 @@ const FLAGS = [
     enabled: true,
     description: "Announcement strip above the catalogue.",
   },
+  {
+    // Deliberately misconfigured fixture: its segment matches everyone, so the
+    // default value is unreachable. X-Ray is meant to catch exactly this.
+    name: "beta_invite",
+    type: "STANDARD",
+    value: "Beta access opens in March.",
+    enabled: true,
+    description: "Invite copy for the beta cohort.",
+  },
 ];
 
 const SEGMENTS = [
@@ -87,6 +96,18 @@ const SEGMENTS = [
         conditions: [
           { operator: "GREATER_THAN_INCLUSIVE", property: "lifetime_value", value: "500" },
         ],
+      },
+    ],
+  },
+  {
+    // The planted mistake: `IS_SET` matches every identity that has the trait,
+    // which is all of them. A real team would write this by accident.
+    name: "Beta cohort",
+    description: "Intended: identities with a cohort trait. Actually: everyone.",
+    rules: [
+      {
+        type: "ALL",
+        conditions: [{ operator: "IS_SET", property: "country", value: null }],
       },
     ],
   },
@@ -122,6 +143,13 @@ const OVERRIDES = [
     enabled: true,
     value: "Welcome back — your saved card is waiting at checkout.",
     priority: 1,
+  },
+  {
+    feature: "beta_invite",
+    segment: "Beta cohort",
+    enabled: true,
+    value: "You're in the beta — early access is open.",
+    priority: 0,
   },
 ];
 

@@ -1,15 +1,14 @@
 {
-  "name": "marigold-supply",
+  "name": "flagsmith-xray",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "A working storefront whose checkout is shaped by self-hosted Flagsmith: remote config for shipping maths, segments for express checkout, and a running A/B test on the checkout button.",
+  "description": "See why every user gets the flag they get, and sweep synthetic identities to find Flagsmith config that can never fire.",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "setup": "node setup.mjs",
-    "simulate": "node --env-file=.env simulate.mjs"
+    "setup": "node setup.mjs"
   },
   "dependencies": {
     "@flagsmith/flagsmith": "^12.6.0"
