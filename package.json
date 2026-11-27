@@ -1,19 +1,23 @@
 {
-  "name": "flagsmith-xray",
+  "name": "preflight-flagsmith",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
-  "description": "See why every user gets the flag they get, and sweep synthetic identities to find Flagsmith config that can never fire.",
+  "description": "Rehearse a Flagsmith change against thousands of identities before it ships.",
+  "bin": {
+    "preflight": "./bin/preflight.cjs"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "setup": "node setup.mjs"
-  },
-  "dependencies": {
-    "@flagsmith/flagsmith": "^12.6.0"
+    "setup": "node setup.mjs",
+    "preflight": "node bin/preflight.cjs",
+    "check": "node bin/preflight.cjs check --all",
+    "verify": "node bin/preflight.cjs verify"
   },
   "devDependencies": {
+    "@flagsmith/nodejs": "^9.5.0",
     "vite": "^7.1.0"
   }
 }

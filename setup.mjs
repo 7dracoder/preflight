@@ -65,7 +65,7 @@ const FLAGS = [
   },
   {
     // Deliberately misconfigured fixture: its segment matches everyone, so the
-    // default value is unreachable. X-Ray is meant to catch exactly this.
+    // default value is unreachable. Preflight is meant to catch exactly this.
     name: "beta_invite",
     type: "STANDARD",
     value: "Beta access opens in March.",

@@ -1,21 +1,77 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Flagsmith X-Ray — see why every user gets the flag they get</title>
-    <meta
-      name="description"
-      content="Explains every Flagsmith decision for a given identity, and sweeps hundreds of synthetic visitors to find configuration that can never fire."
-    />
-    <link rel="stylesheet" href="/src/style.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preflight — replay a Flagsmith change before you ship it</title>
+    <link rel="stylesheet" href="/src/preflight.css" />
   </head>
   <body>
-    <div id="app" class="app">
-      <div class="boot">
-        <span class="pulse"></span> Connecting to Flagsmith…
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark">▷</span>
+        <span class="name">Preflight</span>
+        <span class="tag">for Flagsmith</span>
       </div>
-    </div>
-    <script type="module" src="/src/app.js"></script>
+      <div class="env" id="env-badge">connecting…</div>
+    </header>
+
+    <main class="layout">
+      <section class="column left">
+        <div class="panel" id="experiment-panel">
+          <div class="panel-head">
+            <h2>Live experiment</h2>
+            <span class="hint">the evidence</span>
+          </div>
+          <div id="experiment-body" class="muted">Loading results…</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Proposed changes</h2>
+            <span class="hint">nothing is written yet</span>
+          </div>
+          <div id="proposal-list" class="proposals"></div>
+        </div>
+      </section>
+
+      <section class="column right">
+        <div class="panel" id="report-panel">
+          <div class="panel-head">
+            <h2>Blast radius</h2>
+            <span class="hint" id="report-hint">pick a change to rehearse</span>
+          </div>
+          <div id="report" class="report empty">
+            <p class="muted">
+              Choose a proposal and Preflight will evaluate 5,000 identities against
+              your current configuration and the proposed one — using Flagsmith's own
+              flag engine, not a reimplementation.
+            </p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>How this is computed</h2>
+          </div>
+          <div class="method">
+            <p>
+              Preflight loads the live environment document with a server-side key and
+              builds two <code>EnvironmentModel</code> instances with
+              <code>@flagsmith/nodejs</code>. The same identities are evaluated against
+              both, so every number here comes from the evaluator that serves production.
+            </p>
+            <p class="muted small" id="config-summary"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span id="status-line">Ready.</span>
+      <span class="muted">Read-only until you approve.</span>
+    </footer>
+
+    <script type="module" src="/src/preflight.js"></script>
   </body>
 </html>

@@ -1,114 +1,189 @@
-# Flagsmith X-Ray
+# Preflight
 
-**A customer says the checkout looks different for them. You have their user id. What did Flagsmith actually decide, and why?**
+**Rehearse a Flagsmith change against 5,000 identities before it ships.**
 
-X-Ray answers that in one screen — then pushes 200 synthetic identities through the same SDK your users hit to find the configuration nobody notices: the segment that matches everyone, the override that can never win, the variation that is never served.
+Flagsmith tells you what your configuration *is*. Preflight tells you what changing it will *do* — before you change it.
 
-Works against any self-hosted Flagsmith environment. Self-hosted only, because it reads your SDK key and evaluates locally.
+A one-line segment edit can silently re-price thousands of customers. The dashboard shows you the rule; it does not show you the people the rule moves. Preflight evaluates your real configuration and a proposed one against the same sample of identities, using **Flagsmith's own flag engine**, and reports exactly who ends up with something different.
 
-![The decision ledger: every flag, its value for this identity, and the SDK's own reason](docs/screenshot-ledger.png)
+```
+$ preflight check --proposal tighten-vip --max-blast 15
+
+  Change    Raise VIP entry to $1,000
+  Mutation  segment-rule · VIP · lifetime_value = 1000
+  Sample    5,004 identities · 420 ms
+
+  1,271 changed  (25.4%)   HIGH BLAST RADIUS
+
+  flag                      changed  before → after
+  free_shipping_threshold      1271  25 → 50
+  promo_banner                 1271  VIP: free shippi…lready applied. → Welcome back — y…ng at checkout.
+
+  FAIL  1 change(s) above --max-blast 15%
+```
+
+Exit code `1` fails a CI job. Nothing is written to Flagsmith.
 
 ---
 
-## The two things it does
+## The problem
 
-### 1. Decision ledger — the real provenance, not a guess
+Feature flags move behaviour at runtime, which means a configuration change is a production change. Most teams review the *diff*, not the *population*.
 
-Pick an identity, set its traits, and X-Ray shows every flag with the value that identity receives **and the SDK's own reason** for it:
+Two failures this catches:
 
-```
-checkout_cta             Pay now — encrypted checkout   split · 50% weight      SPLIT; weight=50.0
-free_shipping_threshold  25                             segment · VIP           TARGETING_MATCH; segment=VIP
-express_checkout         true                            segment · Returning…    TARGETING_MATCH; segment=Returning customers
-beta_invite              You're in the beta…             segment · Beta cohort   TARGETING_MATCH; segment=Beta cohort
-```
-
-The reason strings come straight out of the Flagsmith JS SDK (`getAllFlags()`), so this is the same evaluation your users get — not a reimplementation that can drift from production. The receipt link reproduces an exact decision for a support thread:
-
-```
-?identity=customer_1042&orders_count=12&lifetime_value=940&country=US
-```
-
-### 2. Coverage sweep — find configuration that never fires
-
-Send 200 generated identities (trait ranges plus boundary cases) through the SDK, then aggregate what came back:
-
-| Finding | What it means |
-|---|---|
-| **`Beta cohort` swallows the environment** | A segment matched 200/200 identities. Anything below it — including the default — is unreachable. |
-| **`beta_invite` never varies** | One value for every visitor. Either dead config or a flag doing nothing. |
-| **`Beta cohort` matches everyone** | The override applies to the whole sample, so the flag's default is dead weight. |
-
-Plus segment coverage bars, experiment arm balance, and flags with no segment in play. Every finding is derived from observed evaluations, and the panel says so: *sampled, not proven.*
-
-![The coverage sweep finding a segment that swallows the environment](docs/screenshot-findings.png)
+1. **A threshold move re-prices people.** Raising VIP entry from $500 to $1,000 doesn't just exclude new customers — every existing customer between $500 and $1,000 loses VIP pricing on their next request. That is 25.4% of the sample above.
+2. **An override shadows the default.** The demo environment has `beta_invite` with a `Beta cohort` segment whose rule is `IS_SET(country)`. That matches every identified customer, so the environment default has never been served to anyone. Turning the flag off changes nothing: the simulation reports **0 of 5,004** changed, which is the useful answer — the obvious fix is a no-op.
 
 ---
 
-## Why this exists
+## What it does
 
-While building a storefront on self-hosted Flagsmith, a VIP customer was silently getting returning-customer pricing. Both segments matched; both overrides were created at priority 0; the first one won. Nothing in the UI said so — the flag just returned the wrong value.
+Given a proposed change — a segment boundary, a feature value, or a feature toggle — Preflight:
 
-That class of bug is invisible from the outside and expensive from the inside. X-Ray makes the decision chain visible, and the sweep looks for the shapes that produce it.
+1. loads the live environment document with a server-side SDK key;
+2. builds a Flagsmith `EnvironmentModel` from it, and a second model from a copy with the change applied;
+3. evaluates the same sampled identities against both;
+4. diffs the results per identity and per flag;
+5. prints the blast radius, and in the CLI, fails the process above a threshold.
+
+The UI adds an approval step: a change must be rehearsed before the apply button unlocks, and applying takes two clicks. The CLI requires `--yes`.
+
+It also reads the running experiment's results, so the evidence behind a change sits next to its consequences.
 
 ---
 
-## Run it
+## Quickstart
 
-Requirements: Node 20.6+, and a Flagsmith instance (this repo was built against self-hosted, `http://localhost:8000`).
+Requirements: Node 20.6+, Docker, and a Flagsmith instance (self-hosted is the point).
 
 ```bash
-# 1. Flagsmith, if you do not have it running
-git clone https://github.com/Flagsmith/flagsmith.git .local/flagsmith
-cd .local/flagsmith && docker compose up -d
+# 1. Flagsmith, if you do not have it
+git clone https://github.com/Flagsmith/flagsmith.git ../flagsmith
+(cd ../flagsmith && docker compose up -d)
 
-# 2. A sample environment worth inspecting (flags, segments, an experiment,
-#    and one deliberately broken segment so the sweep has something to find)
-cd ../..
+# 2. This project
 npm install
-FLAGSMITH_ADMIN_KEY=<master API key> npm run setup -- --org "Your Org" --start
+cp .env.example .env
 
-# 3. Open it
-npm run dev            # http://127.0.0.1:5174
+# 3. A sample environment: flags, segments, an experiment, and one deliberately
+#    broken segment so there is something real to find.
+FLAGSMITH_ADMIN_KEY=<master API key> npm run setup -- --org Marigold --start
+
+# 4. Add to .env:
+#    VITE_FLAGSMITH_ENV_KEY  client-side environment key
+#    FLAGSMITH_SERVER_KEY    server-side SDK key (starts with "ser.")
+#    FLAGSMITH_ADMIN_KEY     master API key (only needed to apply)
+#
+#    The document endpoint rejects client keys, so the server key is required.
+#    Mint one at Environment settings -> SDK keys.
+
+# 5. Rehearse something
+npm run preflight -- check --proposal tighten-vip
+
+# 6. Or open the UI (Vite prints the exact URL)
+npm run dev
 ```
 
-`setup.mjs` writes `.env` with the environment key. It is idempotent — run it twice and every object is adopted rather than duplicated.
+`setup.mjs` is idempotent: run it twice and every object is adopted rather than duplicated. Its sample environment is where the numbers above come from.
 
-The sample environment contains `beta_invite`, whose `Beta cohort` segment uses `IS_SET` on `country` and therefore matches everyone. That is a fixture, not an accident: it is the misconfiguration the sweep is supposed to catch.
+---
+
+## CLI
+
+```
+preflight proposals                  list what can be rehearsed for this environment
+preflight simulate --proposal <id>   evaluate one change, exit 0
+preflight check --proposal <id>      evaluate and enforce --max-blast (default 15%)
+preflight check --all                check every proposal; fail if any exceeds the limit
+preflight verify                     compare Preflight with @flagsmith/nodejs, decision by decision
+preflight apply --proposal <id> --yes  rehearse, then write to Flagsmith
+preflight export --out doc.json      save the environment document for offline checks
+preflight serve                      start the UI
+```
+
+Explicit changes, without a named proposal:
+
+```bash
+preflight check --segment VIP --trait lifetime_value --value 1000
+preflight check --feature free_shipping_threshold --value 30
+preflight check --disable-feature beta_invite
+preflight check --disable-override --segment "Beta cohort" --feature beta_invite
+```
+
+`--document doc.json` runs any command against a saved document, so CI does not need a live instance. `--json` emits the full result for another tool to consume.
+
+---
+
+## In CI
+
+```yaml
+- run: npm ci
+- run: npx preflight check --proposal tighten-vip --max-blast 10
+  env:
+    FLAGSMITH_API_URL: ${{ vars.FLAGSMITH_API_URL }}
+    FLAGSMITH_SERVER_KEY: ${{ secrets.FLAGSMITH_SERVER_KEY }}
+```
+
+A change above the threshold fails the job. The tool is read-only unless `apply` is invoked.
+
+---
+
+## How Flagsmith is used
+
+This is not a wrapper around the API — Flagsmith is the thing doing the evaluating.
+
+| Where | What it does |
+|---|---|
+| `GET /api/v1/environment-document/` | The live configuration, fetched with a server-side key. This is the input to every simulation. |
+| `@flagsmith/nodejs` engine | `buildEnvironmentModel`, `getEvaluationContext`, `getEvaluationResult` — the same evaluator the server SDK runs. Preflight does not reimplement targeting, so its decisions cannot drift from production. |
+| Admin API | Reads experiment results for the UI; applies an approved change with `PATCH`. |
+| Segments and overrides | The unit of change. A mutation is applied to a clone of the document, never to a hand-written approximation. |
+
+The delete test: remove Flagsmith and Preflight has no evaluator, no document, and no numbers. The flag engine is the product.
 
 ---
 
 ## How it works
 
 ```
-src/xray.js   SDK boot, per-identity evaluation, provenance parsing, sweep + analysis
-src/app.js    the interface: forge, ledger, findings
-src/style.css plain light styling
-setup.mjs     provisions the sample environment (including the broken fixture)
+bin/preflight.cjs      CLI: proposals, simulate, check, verify, apply, export, serve
+server/simulator.cjs   document -> two EnvironmentModels -> evaluation -> per-flag diff
+server/proposals.cjs   curated demo changes + generic changes for any environment
+server/apply.cjs       the only write path; normalises segment rules for the admin API
+vite.config.js         local API for the UI, reusing the same modules
+src/preflight.js       the interface
 ```
 
-Three implementation notes:
+Three details worth knowing:
 
-1. **Provenance is read, not inferred.** `getAllFlags()` returns `reason` for every flag. `TARGETING_MATCH; segment=VIP` becomes a chip; `SPLIT; weight=50.0` becomes the experiment badge. Experiment rollouts arrive as a synthetic segment named `experiment-N-rollout`, which is mapped to "experiment rollout" rather than shown as a segment.
-2. **The sweep counts identities, not matches.** A segment that overrides four flags must not report 400% coverage — segment hits are deduplicated per sampled identity.
-3. **Sampling, not proof.** 200 identities is enough to catch "matches everyone" and "never varies"; it cannot prove a segment never fires for anyone. The UI says this rather than implying certainty.
-
----
-
-## Limits, stated plainly
-
-- **Client-side key only.** X-Ray sees what the SDK sees. Segment *definitions* and priorities live behind the admin API and are not shown, which is why findings are phrased as observations ("matched 200/200") rather than assertions about your rules.
-- **No write access.** It reads; it never changes your flags.
-- **200 identities per sweep** takes roughly 30–40 seconds, because each one is a real identify round-trip. That is the honest cost of evaluating through the SDK instead of reimplementing it.
-- **Not a hosted service.** Run it locally; it is a developer tool.
+1. **Sample, not proof.** 5,000 random identities plus 4 boundary identities (0 and the extremes of every numeric trait). Boundary cases catch a threshold that lands exactly on a value. A larger `--count` is slower, not different.
+2. **Same engine, two models.** The mutation never touches the live document. `mutate()` deep-clones it, and both models are built from documents in memory.
+3. **`verify` is a wiring check.** It runs the official `@flagsmith/nodejs` client with local evaluation and compares its decisions with Preflight's, identity by identity. Same underlying engine, different call path: it proves the traits and context are wired correctly.
 
 ---
 
-## Checks this repo passed
+## Honest limits
+
+- **A sample cannot prove absence.** "0 changed" means none of the 5,004 sampled identities changed, not that nobody would.
+- **Identity-level overrides are not modelled.** Segment rules, segment overrides, and defaults are.
+- **One change at a time.** Preflight answers "what does *this* change do", not "what does this batch do".
+- **Generic proposals only understand numeric segment conditions** and numeric feature values. The curated demo proposals are explicit.
+- **Apply needs a master API key.** Reads, simulations, checks and verification need only a server SDK key.
+- **Not a hosted service.** It is a local developer tool and a CI step.
+
+---
+
+## Checks this repository passed
 
 - `npm run build` — clean Vite build.
-- Ledger verified against the SDK for a VIP identity and a new visitor: correct segment, correct value, correct arm.
-- Sweep run twice (200 identities each): 3 findings, stable across runs, coverage percentages correct after the per-identity fix.
-- Desktop layout at 1440px: three columns, no horizontal overflow (`300px | 780px | 360px`). Responsive at 672px.
+- `preflight verify --count 25` — 29 identities, 174 flag decisions, zero divergence from `@flagsmith/nodejs`.
+- `preflight check --proposal tighten-vip` — 1,271 / 5,004 changed (25.4%), exit code 1 at `--max-blast 15`.
+- `preflight check --proposal retire-beta` — 5,004 / 5,004 changing, because the Beta cohort override shadows the default.
+- Segment-rule apply round-trip against a live instance: `500 → 1000 → 500`, each step read back from the environment document.
+- Feature-value apply round-trip: `50 → 30 → 50`.
+- UI rendered against the live environment with no console errors.
 
-MIT licensed. Built for the WeMakeDevs × Flagsmith *Toggle Wars* hackathon, Track 03.
+---
+
+MIT licensed. Built for the WeMakeDevs × Flagsmith **Toggle Wars** hackathon, Track 03 — Build on Open Source Flagsmith.
