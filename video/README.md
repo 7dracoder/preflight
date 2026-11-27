@@ -11,7 +11,7 @@ An 84-second product film built with [Bang Motion](https://github.com/bangtutori
 
 | Time | Beat | Evidence shown |
 |---|---|---|
-| 0:00 | Hi, I'm Tanmay — one flag edit sent the VIP price to everyone | The proposal, the 1,271 identities |
+| 0:00 | I am Tanmay — this started with one flag edit | The proposal, the 1,271 identities |
 | 0:07 | The dashboard showed the rule, not the 5,004 people | Live experiment + proposals |
 | 0:13 | So I built Preflight: rehearse on live Flagsmith data | Real 25.4% result from the engine, 387 ms |
 | 0:25 | Why | Every changed identity attributed to “Left VIP” |

@@ -12,7 +12,7 @@ Built for WeMakeDevs × Flagsmith Toggle Wars, Track 03 — Build on Open Source
 
 What the film shows:
 
-0:00 Hi, I'm Tanmay — one flag edit sent the VIP price to everyone
+0:00 I am Tanmay — this started with one flag edit
 0:07 The dashboard showed the rule, not the 5,004 people
 0:13 So I built Preflight: rehearse on live Flagsmith data
 0:25 Why: every identity attributed to "left VIP"

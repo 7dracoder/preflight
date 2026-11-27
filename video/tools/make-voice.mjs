@@ -36,8 +36,8 @@ fs.mkdirSync(WORK, { recursive: true });
 
 /* at = seconds into the film. Keep each line inside its scene. */
 const LINES = [
-  { at: 0.3, text: "Hi, I'm Tanmay." },
-  { at: 4.0, text: "Last year, one flag edit sent our VIP price to every customer." },
+  { at: 0.3, text: "I am Tanmay, and this started with one flag edit." },
+  { at: 4.0, text: "Last year, that edit sent our VIP price to every customer." },
   { at: 8.95, text: "The dashboard showed the rule, not the 5,004 people it moved." },
   {
     at: 13.7,
