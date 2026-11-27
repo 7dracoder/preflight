@@ -32,32 +32,43 @@ const WORK = path.resolve(ROOT, "..", ".local", "vo");
 const OUT = path.join(ROOT, "assets", "vo.mp3");
 const SRT = path.resolve(ROOT, "..", "docs", "preflight-demo.srt");
 const DURATION = 84;
+const TRIM = path.join(WORK, "trim");
 fs.mkdirSync(WORK, { recursive: true });
+fs.mkdirSync(TRIM, { recursive: true });
 
 /* at = seconds into the film. Keep each line inside its scene. */
 const LINES = [
-  { at: 0.3, text: "Hi. This all started with one flag edit." },
-  { at: 4.0, text: "Last year, that edit sent our VIP price to every customer at once." },
-  { at: 8.95, text: "The dashboard showed the rule, but not the 5,004 people it moved." },
+  { at: 0.3, text: "Hi. This all started with one flag edit, and one bad call." },
+  {
+    at: 4.0,
+    text: "Last year, that edit sent our VIP price to every single customer at once.",
+  },
+  {
+    at: 8.95,
+    text: "The dashboard showed the rule, but not the 5,004 people it moved, or why.",
+  },
   {
     at: 13.7,
-    text: "So I built Preflight. It rehearses your change on your live Flagsmith data: the same 5,004 identities, the same engine.",
+    text: "So I built Preflight. It rehearses your change on your live Flagsmith data: the same 5,004 identities, the same engine production runs.",
   },
   { at: 23.2, text: "Before and after." },
   {
     at: 25.2,
-    text: "1,271 customers get a different answer. That's 25.4 percent of everyone we tested, in 387 milliseconds.",
+    text: "1,271 customers get a different answer. That's 25.4 percent, found in 387 milliseconds.",
   },
   { at: 32.5, text: "They left VIP, so their price reverts." },
-  { at: 35.7, text: "Every dot is a real identity: its value, its orders, its country, all from real data." },
+  {
+    at: 35.7,
+    text: "Every dot is a real identity: its value, its orders, its country, from real data.",
+  },
   {
     at: 41.0,
-    text: "Red is a different answer. That's the blast radius that matters.",
+    text: "Red is a different answer. That's the blast radius, and it's the only thing that matters.",
   },
-  { at: 45.4, text: "I've merged changes like that blind, more than once. Never again." },
+  { at: 45.4, text: "I've merged changes like that blind, more than once. I won't again." },
   {
     at: 49.5,
-    text: "Preflight's audit found a rule that's never served: one segment overrides everyone, so editing it does nothing.",
+    text: "Preflight's audit found a rule that's never served: one segment overrides everyone, so editing it does nothing at all.",
   },
   {
     at: 57.4,
@@ -65,15 +76,41 @@ const LINES = [
   },
   {
     at: 63.2,
-    text: "Nothing writes to production until a real human approves it. Every time, no exceptions. That's the point.",
+    text: "Nothing writes to production until a real human approves it. Every time, no exceptions. That's the whole point.",
   },
-  { at: 69.7, text: "Rehearse. Explain. Audit. Gate. That's the whole loop." },
-  { at: 74.0, text: "Preflight is open source, built on Flagsmith's own engine, free to run." },
+  { at: 69.7, text: "Rehearse. Explain. Audit. Gate. That's the whole loop, every time." },
+  {
+    at: 74.0,
+    text: "Preflight is open source, built on Flagsmith's own engine, and free to run.",
+  },
   { at: 79.3, text: "Try it on your next flag change, before it reaches production. It's one command." },
 ];
 
 const EDGE_VOICE = process.env.VOICE_ID || "en-US-BrianMultilingualNeural";
 const EDGE_RATE = process.env.RATE || "-2%";
+
+/* ElevenLabs leaves up to a second of silence at the end of a clip. Trim it so
+   the fit below stretches speech rather than silence. */
+function trimTail(input, output) {
+  const result = spawnSync(
+    ffmpeg,
+    [
+      "-y",
+      "-i",
+      input,
+      "-af",
+      "silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-50dB",
+      "-c:a",
+      "libmp3lame",
+      "-q:a",
+      "2",
+      output,
+    ],
+    { encoding: "utf8" },
+  );
+  if (result.status !== 0 || !fs.existsSync(output) || fs.statSync(output).size < 1000) return input;
+  return output;
+}
 
 function duration(file) {
   const result = spawnSync(ffmpeg, ["-i", file], { encoding: "utf8" });
@@ -262,7 +299,10 @@ if (!srtOnly) {
   }
 }
 
-const files = LINES.map((_, index) => path.join(WORK, `${String(index + 1).padStart(2, "0")}.mp3`));
+const files = LINES.map((_, index) => {
+  const name = `${String(index + 1).padStart(2, "0")}.mp3`;
+  return trimTail(path.join(WORK, name), path.join(TRIM, name));
+});
 const durations = files.map(duration);
 const filters = [];
 const pads = [];
@@ -270,8 +310,13 @@ const subtitles = [];
 
 files.forEach((file, index) => {
   const next = LINES[index + 1]?.at ?? DURATION;
-  const available = next - LINES[index].at - 0.2;
-  const tempo = durations[index] > available ? Math.min(1.18, durations[index] / available) : 1;
+  /* Leave a short beat before the next scene, and stretch or squeeze the line to
+     land there, so the narration never trails off into a long silence. */
+  const available = next - LINES[index].at - 0.3;
+  const tempo =
+    durations[index] > available
+      ? Math.min(1.18, durations[index] / available)
+      : Math.max(0.82, durations[index] / available);
   const fitted = durations[index] / tempo;
   const delay = Math.round(LINES[index].at * 1000);
   const fadeOut = Math.max(0, fitted - 0.08);
