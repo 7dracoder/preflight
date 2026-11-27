@@ -1,152 +1,180 @@
 #!/usr/bin/env node
 /**
- * Simulated traffic for the trial_cta_copy experiment.
+ * Drives the storefront funnel with synthetic visitors, through the real
+ * Flagsmith SDK: identify with traits, read the flags the app reads, track the
+ * events the app tracks, flush. The experiment's numbers come from this traffic.
  *
- * Every user is its own identity, used for both the exposure (getExperimentFlag)
- * and the conversion (trackEvent), which is how Flagsmith joins them.
- *
- * Usage:
- *   npm run simulate                                  # 300 users, defaults below
- *   npm run simulate -- --users 500 --lift 1          # more traffic, bigger effect
- *   npm run simulate -- --users 300 --seed 7          # a different reproducible run
- *
- * Options: --users, --convert, --lift, --concurrency, --seed
+ *   npm run simulate                     # 900 visitors
+ *   npm run simulate -- --users 200
+ *   npm run simulate -- --seed 7
  */
 import { createFlagsmithInstance } from "@flagsmith/flagsmith/isomorphic";
+import { PRODUCTS } from "./src/catalog.js";
 
-const FLAG_NAME = "trial_cta_copy";
-const EVENT_NAME = "purchase_completed";
-const CONTROL_VALUE = "control";
+const args = process.argv.slice(2);
+const option = (name, fallback) => {
+  const index = args.indexOf(`--${name}`);
+  return index === -1 ? fallback : Number(args[index + 1]);
+};
 
-function option(name, fallback) {
-  const index = process.argv.indexOf(`--${name}`);
-  return index === -1 ? fallback : process.argv[index + 1];
-}
-
-const USERS = Number(option("users", 300));
-const CONVERSION_RATE = Number(option("convert", 0.08)); // control baseline
-const LIFT = Number(option("lift", 0.75)); // treatment converts this much more often
-const CONCURRENCY = Math.max(1, Number(option("concurrency", 8)));
-const SEED = Number(option("seed", 42));
-
-// The page reads .env through Vite; here the same file is loaded directly.
-try {
-  process.loadEnvFile(".env");
-} catch {
-  // .env is optional when the variables are already exported.
-}
+const USERS = option("users", 900);
+const SEED = option("seed", 20261127);
+// Re-running with a new seed but the same identities would just re-identify the
+// same visitors, and exposures are counted once per identity. Offset the ids so
+// a second cohort adds new people instead of rewriting the first.
+const OFFSET = option("offset", 0);
 
 const ENV_KEY = process.env.VITE_FLAGSMITH_ENV_KEY;
 const API_URL = process.env.VITE_FLAGSMITH_API_URL ?? "http://localhost:8000/api/v1/";
 const EVENTS_URL = process.env.VITE_FLAGSMITH_EVENTS_URL ?? "http://localhost:8000/api/";
 
 if (!ENV_KEY) {
-  console.error("Missing VITE_FLAGSMITH_ENV_KEY. Copy .env.example to .env and add the key.");
+  console.error("VITE_FLAGSMITH_ENV_KEY is missing from the environment. Run `npm run setup` first.");
   process.exit(1);
 }
 
-// Deterministic per-user randomness, so a run can be repeated with the same seed.
-function random(seed) {
-  let state = seed >>> 0;
+// Deterministic RNG so a run can be reproduced exactly.
+function mulberry32(seed) {
+  let a = seed >>> 0;
   return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-async function newClient() {
-  const client = createFlagsmithInstance();
-  await client.init({
+const random = mulberry32(SEED);
+
+const PERSONAS = [
+  {
+    key: "new",
+    weight: 0.7,
+    traits: { orders_count: 0, country: "US", lifetime_value: 0 },
+  },
+  {
+    key: "returning",
+    weight: 0.22,
+    traits: { orders_count: 3, country: "US", lifetime_value: 186 },
+  },
+  {
+    key: "vip",
+    weight: 0.08,
+    traits: { orders_count: 12, country: "US", lifetime_value: 940 },
+  },
+];
+
+function pickPersona() {
+  const roll = random();
+  let cumulative = 0;
+  for (const persona of PERSONAS) {
+    cumulative += persona.weight;
+    if (roll <= cumulative) return persona;
+  }
+  return PERSONAS[0];
+}
+
+// Behavioural model for the checkout button copy. Deliberately modest: the point
+// is a clean, defensible comparison, not an absurd lift.
+const CONVERSION = {
+  control: 0.19,
+  assurance: 0.31,
+};
+
+const flagValue = (instance, key) => instance.getValue(key);
+const isOn = (instance, key) => Boolean(instance.hasFeature(key));
+
+async function main() {
+  const flagsmith = createFlagsmithInstance();
+
+  await flagsmith.init({
     environmentID: ENV_KEY,
     enableEvents: true,
     api: API_URL,
     eventProcessorConfig: { eventsApiUrl: EVENTS_URL },
   });
-  return client;
-}
 
-async function visit(client, index) {
-  const id = `sim_${String(index).padStart(4, "0")}`;
-  await client.identify(id);
+  const tally = {
+    control: { exposed: 0, checkout: 0, orders: 0 },
+    assurance: { exposed: 0, checkout: 0, orders: 0 },
+  };
 
-  // Records the exposure, exactly where a visitor would see the variation.
-  const flag = client.getExperimentFlag(FLAG_NAME);
-  const variant = flag?.variant ?? (flag?.value === CONTROL_VALUE ? "control" : String(flag?.value));
-  const enrolled = flag?.experiment?.inExperiment === true && flag.enabled;
+  const started = Date.now();
 
-  const roll = random(SEED + index)();
-  const rate = variant === "control" ? CONVERSION_RATE : CONVERSION_RATE * (1 + LIFT);
-  const converted = roll < rate;
+  for (let index = 0; index < USERS; index += 1) {
+    const persona = pickPersona();
+    const identity = `sim_${String(index + OFFSET).padStart(4, "0")}`;
 
-  if (converted) {
-    client.trackEvent(EVENT_NAME);
-  }
+    await flagsmith.identify(identity, persona.traits);
 
-  return { variant: String(variant), enrolled, converted };
-}
+    // Reading the experiment flag is what records the exposure, exactly as the
+    // checkout page does. The SDK puts the arm in `variant`; `value` is the copy.
+    const flag = flagsmith.getExperimentFlag("checkout_cta");
+    const variation =
+      flag?.enabled && (flag.variant === "assurance" || flag.value === "Pay now — encrypted checkout")
+        ? "assurance"
+        : "control";
+    tally[variation].exposed += 1;
 
-async function main() {
-  console.log(`Simulating ${USERS} users against ${API_URL} (events → ${EVENTS_URL})`);
-
-  const results = [];
-  const failures = [];
-  let next = 0;
-
-  async function worker() {
-    const client = await newClient();
-    for (;;) {
-      const index = next++;
-      if (index >= USERS) break;
-      try {
-        results.push(await visit(client, index));
-      } catch (error) {
-        failures.push({ index, error });
-        if (failures.length === 1) {
-          console.error(`First failure (user ${index}):`, error?.cause ?? error);
-        }
-      }
+    const addsToCart = random() < 0.78;
+    if (!addsToCart) {
+      await flagsmith.flushEvents();
+      continue;
     }
-    // Drains the buffered events before this worker exits.
-    await client.close(15000);
+
+    const itemCount = 1 + (random() < 0.34 ? 1 : 0) + (random() < 0.1 ? 1 : 0);
+    const basket = [...PRODUCTS]
+      .sort(() => random() - 0.5)
+      .slice(0, itemCount)
+      .reduce((sum, product) => sum + product.price, 0);
+
+    const threshold = Number(flagValue(flagsmith, "free_shipping_threshold") ?? 50) * 100;
+    const express = isOn(flagsmith, "express_checkout");
+    const freeShipping = basket >= threshold;
+
+    const reachesCheckout = random() < 0.66;
+    if (!reachesCheckout) {
+      await flagsmith.flushEvents();
+      continue;
+    }
+
+    flagsmith.trackEvent("checkout_started");
+    tally[variation].checkout += 1;
+
+    let probability = CONVERSION[variation];
+    if (express) probability += 0.05;
+    probability += freeShipping ? 0.04 : -0.03;
+
+    if (random() < probability) {
+      flagsmith.trackEvent("order_completed");
+      tally[variation].orders += 1;
+    }
+
+    await flagsmith.flushEvents();
+
+    if ((index + 1) % 100 === 0) {
+      const seconds = ((Date.now() - started) / 1000).toFixed(0);
+      console.log(`  ${index + 1}/${USERS} visitors · ${seconds}s`);
+    }
   }
 
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, USERS) }, worker));
+  await flagsmith.flushEvents();
 
-  if (!results.length) {
-    console.error(`No users were simulated. ${failures.length} failed.`);
-    process.exit(1);
-  }
-
-  const groups = new Map();
-  for (const row of results) {
-    const group = groups.get(row.variant) ?? { users: 0, enrolled: 0, conversions: 0 };
-    group.users += 1;
-    group.enrolled += row.enrolled ? 1 : 0;
-    group.conversions += row.converted ? 1 : 0;
-    groups.set(row.variant, group);
-  }
-
+  const rate = (part, whole) => (whole === 0 ? 0 : (part / whole) * 100);
   console.log("");
-  console.log("variant        users  enrolled  conversions  rate");
-  for (const [variant, group] of [...groups].sort()) {
-    const rate = ((group.conversions / group.users) * 100).toFixed(1);
+  console.log("variation    exposed   checkout   orders   conversion");
+  for (const key of ["control", "assurance"]) {
+    const row = tally[key];
     console.log(
-      `${variant.padEnd(14)} ${String(group.users).padStart(5)} ` +
-        `${String(group.enrolled).padStart(9)} ${String(group.conversions).padStart(12)} ` +
-        `${rate.padStart(5)}%`,
+      `${key.padEnd(11)} ${String(row.exposed).padStart(7)} ${String(row.checkout).padStart(10)} ${String(row.orders).padStart(8)} ${rate(row.orders, row.exposed).toFixed(1).padStart(11)}%`,
     );
   }
-
-  if (failures.length) {
-    console.error(`\n${failures.length} user(s) failed; see the first failure above.`);
-    process.exit(1);
-  }
+  console.log("");
+  console.log("Next: refresh the experiment in Flagsmith to compute the result.");
+  console.log("  POST /api/v1/environments/<key>/experiments/<id>/results/refresh/");
 }
 
 main().catch((error) => {
-  console.error("Simulation failed:", error?.cause ?? error);
+  console.error(error);
   process.exit(1);
 });

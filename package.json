@@ -1,15 +1,15 @@
 {
-  "name": "flagsmith-experimentation-starter",
+  "name": "marigold-supply",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "A reusable starter for running an A/B test on self-hosted Flagsmith: one page, one flag, one metric, one traffic script.",
+  "description": "A working storefront whose checkout is shaped by self-hosted Flagsmith: remote config for shipping maths, segments for express checkout, and a running A/B test on the checkout button.",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "setup": "node setup.mjs",
-    "simulate": "node simulate.mjs"
+    "simulate": "node --env-file=.env simulate.mjs"
   },
   "dependencies": {
     "@flagsmith/flagsmith": "^12.6.0"

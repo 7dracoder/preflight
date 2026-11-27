@@ -1,40 +1,153 @@
 #!/usr/bin/env node
 /**
- * One-command setup for the experiment.
+ * One-command setup for the Marigold Supply Co. storefront.
  *
- * Creates (or adopts) the organisation, project, environment, multivariate flag,
- * its keyed variation, the metric and the experiment, then writes .env.
- * Safe to run more than once: anything that already exists is reused.
+ * Creates (or adopts) the organisation, project and environment, then provisions
+ * the four flags, two segments with their overrides, the metrics and the
+ * experiment. Safe to run more than once: anything that already exists is reused.
  *
- * Credentials: set FLAGSMITH_ADMIN_KEY to a Flagsmith user API token, or run
+ * Credentials: set FLAGSMITH_ADMIN_KEY to a Flagsmith API token, or run
  * `flagsmith login` first and this reads the token from the CLI.
  *
  * Usage:
- *   npm run setup                       # create everything, leave the experiment ready
- *   npm run setup -- --start            # ...and start the experiment
- *   npm run setup -- --org "My Org" --project trial-cta --environment Production
+ *   npm run setup                     # provision, leave the experiment ready
+ *   npm run setup -- --start          # ...and start the experiment
+ *   npm run setup -- --project other --environment Staging
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-const FLAG = "trial_cta_copy";
-const CONTROL_VALUE = "control";
-const VARIANT_KEY = "try_it_free";
-const VARIANT_VALUE = "Try it free";
-const METRIC_NAME = "Purchase completed";
-const METRIC_EVENT = "purchase_completed";
-const EXPERIMENT_NAME = "Free-trial CTA copy";
+const ORG_DEFAULT = "Marigold";
+const PROJECT_DEFAULT = "marigold-supply";
+const ENVIRONMENT_DEFAULT = "Production";
+
+const CTA_FLAG = "checkout_cta";
+const CTA_CONTROL = "control";
+const CTA_VARIANT_KEY = "assurance";
+const CTA_VARIANT_VALUE = "Pay now — encrypted checkout";
+const EXPERIMENT_NAME = "Checkout CTA copy";
 const HYPOTHESIS =
-  '"Try it free" converts more visitors to a completed purchase than "Start free trial".';
+  "Reassuring checkout copy (\"Pay now — encrypted checkout\") converts more completed orders than the neutral \"Complete order\".";
+
+const PROMO_DEFAULT =
+  "Free shipping on orders over $50, applied automatically at checkout.";
+
+// Standard flags. `enabled` is the environment-level default; segment overrides
+// change the value or turn the flag on for specific audiences.
+const FLAGS = [
+  {
+    name: CTA_FLAG,
+    type: "MULTIVARIATE",
+    value: CTA_CONTROL,
+    enabled: true,
+    description: "Copy on the checkout button. Varied by the running experiment.",
+  },
+  {
+    name: "free_shipping_threshold",
+    type: "STANDARD",
+    value: "50",
+    enabled: true,
+    description: "Order value in dollars at which shipping becomes free.",
+  },
+  {
+    name: "express_checkout",
+    type: "STANDARD",
+    value: "false",
+    enabled: false,
+    description: "Offer a saved-card express checkout. On for returning customers.",
+  },
+  {
+    name: "promo_banner",
+    type: "STANDARD",
+    value: PROMO_DEFAULT,
+    enabled: true,
+    description: "Announcement strip above the catalogue.",
+  },
+];
+
+const SEGMENTS = [
+  {
+    name: "Returning customers",
+    description: "Anyone with at least one previous order.",
+    rules: [
+      {
+        type: "ALL",
+        conditions: [
+          { operator: "GREATER_THAN_INCLUSIVE", property: "orders_count", value: "1" },
+        ],
+      },
+    ],
+  },
+  {
+    name: "VIP",
+    description: "High lifetime value customers.",
+    rules: [
+      {
+        type: "ALL",
+        conditions: [
+          { operator: "GREATER_THAN_INCLUSIVE", property: "lifetime_value", value: "500" },
+        ],
+      },
+    ],
+  },
+];
+
+// Priority matters: VIP is a subset of returning customers, so its override has
+// to be evaluated first. Lower number wins.
+const OVERRIDES = [
+  {
+    feature: "free_shipping_threshold",
+    segment: "VIP",
+    enabled: true,
+    value: "25",
+    priority: 0,
+  },
+  {
+    feature: "express_checkout",
+    segment: "Returning customers",
+    enabled: true,
+    value: "true",
+    priority: 1,
+  },
+  {
+    feature: "promo_banner",
+    segment: "VIP",
+    enabled: true,
+    value: "VIP: free shipping from $25 — and it is already applied.",
+    priority: 0,
+  },
+  {
+    feature: "promo_banner",
+    segment: "Returning customers",
+    enabled: true,
+    value: "Welcome back — your saved card is waiting at checkout.",
+    priority: 1,
+  },
+];
+
+const METRICS = [
+  {
+    name: "Order completed",
+    aggregation: "occurrence",
+    direction: "up",
+    definition: { version: 1, event: "order_completed" },
+  },
+  {
+    name: "Checkout started",
+    aggregation: "occurrence",
+    direction: "up",
+    definition: { version: 1, event: "checkout_started" },
+  },
+];
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
   const index = args.indexOf(`--${name}`);
   return index === -1 ? fallback : args[index + 1];
 };
-const ORG_NAME = option("org", "Flagsmith Starter");
-const PROJECT_NAME = option("project", "trial-cta");
-const ENVIRONMENT_NAME = option("environment", "Production");
+const ORG_NAME = option("org", ORG_DEFAULT);
+const PROJECT_NAME = option("project", PROJECT_DEFAULT);
+const ENVIRONMENT_NAME = option("environment", ENVIRONMENT_DEFAULT);
 const SHOULD_START = args.includes("--start");
 
 const API_BASE = (process.env.FLAGSMITH_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
@@ -46,7 +159,7 @@ function adminKey() {
     const token = execFileSync("flagsmith", ["auth", "token"], { encoding: "utf8" }).trim();
     if (token) return token;
   } catch {
-    // fall through to the error below
+    // fall through
   }
   throw new Error(
     "No admin credentials. Set FLAGSMITH_ADMIN_KEY to a Flagsmith API token, or run `flagsmith login` first.",
@@ -85,7 +198,7 @@ const one = async (path, key, value) => results(await api(path)).find((item) => 
 
 console.log(`Setting up against ${API_BASE}`);
 
-// 1. Organisation
+// 1. Organisation, project, environment --------------------------------------
 let org = await one("organisations/", "name", ORG_NAME);
 if (!org) {
   org = await api("organisations/", { method: "POST", body: { name: ORG_NAME } });
@@ -94,7 +207,6 @@ if (!org) {
   console.log(`· organisation ${ORG_NAME} exists`);
 }
 
-// 2. Project
 let project = results(await api("projects/")).find(
   (item) => item.name === PROJECT_NAME && item.organisation === org.id,
 );
@@ -108,7 +220,6 @@ if (!project) {
   console.log(`· project ${PROJECT_NAME} exists`);
 }
 
-// 3. Environment (mints the client-side SDK key the app uses)
 let environment = await one(`projects/${project.id}/environments/`, "name", ENVIRONMENT_NAME);
 if (!environment) {
   environment = await api("environments/", {
@@ -120,92 +231,162 @@ if (!environment) {
   console.log(`· environment ${ENVIRONMENT_NAME} exists`);
 }
 
-// 4. Multivariate flag
-let feature = await one(`projects/${project.id}/features/`, "name", FLAG);
-if (!feature) {
-  feature = await api(`projects/${project.id}/features/`, {
-    method: "POST",
-    body: {
-      name: FLAG,
-      type: "MULTIVARIATE",
-      initial_value: CONTROL_VALUE,
-      default_enabled: true,
-      description: "Copy test on the free-trial call to action",
-    },
-  });
-  console.log(`✓ created flag ${FLAG}`);
-} else {
-  console.log(`· flag ${FLAG} exists`);
-  if (String(feature.type).toLowerCase() !== "multivariate") {
-    await api(`projects/${project.id}/features/${feature.id}/`, {
-      method: "PATCH",
-      body: { type: "MULTIVARIATE" },
+// 2. Flags -------------------------------------------------------------------
+const flags = {};
+for (const spec of FLAGS) {
+  let feature = await one(`projects/${project.id}/features/`, "name", spec.name);
+  if (!feature) {
+    feature = await api(`projects/${project.id}/features/`, {
+      method: "POST",
+      body: {
+        name: spec.name,
+        type: spec.type,
+        initial_value: spec.value,
+        default_enabled: spec.enabled,
+        description: spec.description,
+      },
     });
-    console.log("  made it multivariate");
+    console.log(`✓ created flag ${spec.name} (${spec.type.toLowerCase()}, default ${JSON.stringify(spec.value)})`);
+  } else {
+    console.log(`· flag ${spec.name} exists`);
   }
+  flags[spec.name] = feature;
 }
 
 // The variation key is read-only on the feature endpoint, so it is set here.
-let variant = await one(`projects/${project.id}/features/${feature.id}/mv-options/`, "key", VARIANT_KEY);
-if (!variant) {
-  variant = await api(`projects/${project.id}/features/${feature.id}/mv-options/`, {
+const ctaFeature = flags[CTA_FLAG];
+let variation = await one(`projects/${project.id}/features/${ctaFeature.id}/mv-options/`, "key", CTA_VARIANT_KEY);
+if (!variation) {
+  variation = await api(`projects/${project.id}/features/${ctaFeature.id}/mv-options/`, {
     method: "POST",
     body: {
-      feature: feature.id,
+      feature: ctaFeature.id,
       type: "unicode",
-      string_value: VARIANT_VALUE,
+      string_value: CTA_VARIANT_VALUE,
       default_percentage_allocation: 0,
-      key: VARIANT_KEY,
+      key: CTA_VARIANT_KEY,
     },
   });
-  console.log(`✓ added variation ${VARIANT_KEY} = "${VARIANT_VALUE}"`);
+  console.log(`✓ added variation ${CTA_VARIANT_KEY} = "${CTA_VARIANT_VALUE}"`);
 } else {
-  console.log(`· variation ${VARIANT_KEY} exists`);
+  console.log(`· variation ${CTA_VARIANT_KEY} exists`);
 }
 
-// 5. Metric
-let metric = await one(`environments/${environment.api_key}/experiment-metrics/`, "name", METRIC_NAME);
-if (!metric) {
-  metric = await api(`environments/${environment.api_key}/experiment-metrics/`, {
+// 3. Segments ----------------------------------------------------------------
+const segments = {};
+for (const spec of SEGMENTS) {
+  let segment = await one(`projects/${project.id}/segments/`, "name", spec.name);
+  if (!segment) {
+    segment = await api(`projects/${project.id}/segments/`, {
+      method: "POST",
+      body: { name: spec.name, description: spec.description, rules: spec.rules },
+    });
+    console.log(`✓ created segment ${spec.name}`);
+  } else {
+    console.log(`· segment ${spec.name} exists`);
+  }
+  segments[spec.name] = segment;
+}
+
+// 4. Segment overrides -------------------------------------------------------
+for (const override of OVERRIDES) {
+  const feature = flags[override.feature];
+  const segment = segments[override.segment];
+  if (!feature || !segment) throw new Error(`Override references a missing object: ${JSON.stringify(override)}`);
+
+  const existingLinks = results(
+    await api(
+      `features/feature-segments/?environment=${environment.id}&feature=${feature.id}&page_size=100`,
+    ),
+  );
+  if (existingLinks.some((item) => item.segment === segment.id)) {
+    console.log(`· ${override.feature} × ${override.segment} override exists`);
+  } else {
+    await api(`environments/${environment.api_key}/features/${feature.id}/create-segment-override/`, {
+      method: "POST",
+      body: {
+        enabled: override.enabled,
+        feature_segment: { segment: segment.id, priority: override.priority },
+        feature_state_value: { type: "unicode", string_value: String(override.value) },
+      },
+    });
+    console.log(`✓ ${override.segment} → ${override.feature} = ${JSON.stringify(override.value)}`);
+  }
+
+}
+
+// Override priority decides which segment wins when a visitor matches several.
+// Priorities must be reconciled per feature, in one call, or a swap collides.
+for (const featureName of [...new Set(OVERRIDES.map((override) => override.feature))]) {
+  const feature = flags[featureName];
+  const links = results(
+    await api(
+      `features/feature-segments/?environment=${environment.id}&feature=${feature.id}&page_size=100`,
+    ),
+  );
+
+  const wanted = OVERRIDES.filter((override) => override.feature === featureName)
+    .map((override) => ({
+      link: links.find((item) => item.segment === segments[override.segment]?.id),
+      priority: override.priority,
+    }))
+    .filter((entry) => entry.link);
+
+  if (wanted.length < 2) continue;
+  if (wanted.every((entry) => entry.link.priority === entry.priority)) continue;
+
+  await api("features/feature-segments/update-priorities/", {
     method: "POST",
-    body: {
-      name: METRIC_NAME,
-      aggregation: "occurrence",
-      direction: "up",
-      definition: { version: 1, event: METRIC_EVENT },
-    },
+    body: wanted.map((entry) => ({ id: entry.link.id, priority: entry.priority })),
   });
-  console.log(`✓ created metric ${METRIC_NAME} (event ${METRIC_EVENT})`);
-} else {
-  console.log(`· metric ${METRIC_NAME} exists`);
+  console.log(`  reordered segment overrides on ${featureName}`);
 }
 
-// 6. Experiment
+// 5. Metrics -----------------------------------------------------------------
+const metrics = {};
+for (const spec of METRICS) {
+  let metric = await one(`environments/${environment.api_key}/experiment-metrics/`, "name", spec.name);
+  if (!metric) {
+    metric = await api(`environments/${environment.api_key}/experiment-metrics/`, {
+      method: "POST",
+      body: spec,
+    });
+    console.log(`✓ created metric ${spec.name} (event ${spec.definition.event})`);
+  } else {
+    console.log(`· metric ${spec.name} exists`);
+  }
+  metrics[spec.name] = metric;
+}
+
+// 6. Experiment --------------------------------------------------------------
 let experiment = await one(`environments/${environment.api_key}/experiments/`, "name", EXPERIMENT_NAME);
 if (!experiment) {
   experiment = await api(`environments/${environment.api_key}/experiments/`, {
     method: "POST",
     body: {
-      feature: feature.id,
+      feature: ctaFeature.id,
       name: EXPERIMENT_NAME,
       hypothesis: HYPOTHESIS,
-      metrics: [{ metric: metric.id, expected_direction: "increase" }],
+      metrics: [
+        { metric: metrics["Order completed"].id, expected_direction: "increase" },
+        { metric: metrics["Checkout started"].id, expected_direction: "increase" },
+      ],
       experiment_rollout: {
         enabled: true,
         rollout_percentage: 100,
-        feature_state_value: { type: "string", value: CONTROL_VALUE },
+        feature_state_value: { type: "string", value: CTA_CONTROL },
         multivariate_feature_state_values: [
-          { multivariate_feature_option: variant.id, percentage_allocation: 50 },
+          { multivariate_feature_option: variation.id, percentage_allocation: 50 },
         ],
       },
     },
   });
-  console.log(`✓ created experiment ${EXPERIMENT_NAME}`);
+  console.log(`✓ created experiment ${EXPERIMENT_NAME} (50/50)`);
 } else {
   console.log(`· experiment ${EXPERIMENT_NAME} exists`);
 }
 
-// 7. Optionally start it
+// 7. Optionally start it -----------------------------------------------------
 if (SHOULD_START && experiment.status !== "running") {
   experiment = await api(`environments/${environment.api_key}/experiments/${experiment.id}/start/`, {
     method: "POST",
@@ -215,8 +396,7 @@ if (SHOULD_START && experiment.status !== "running") {
   console.log("· experiment already running");
 }
 
-// 8. Write .env without clobbering unrelated lines
-const envLine = (key, value) => `${key}=${value}`;
+// 8. Write .env without clobbering unrelated lines ---------------------------
 const managed = {
   VITE_FLAGSMITH_ENV_KEY: environment.api_key,
   VITE_FLAGSMITH_API_URL: `${API_BASE}/api/v1/`,
@@ -228,14 +408,17 @@ const kept = existing.filter(
 );
 writeFileSync(
   ".env",
-  `${kept.join("\n")}${kept.length ? "\n" : ""}${Object.entries(managed).map(([k, v]) => envLine(k, v)).join("\n")}\n`,
+  `${kept.join("\n")}${kept.length ? "\n" : ""}${Object.entries(managed)
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n")}\n`,
 );
 console.log("✓ wrote .env");
 
 const dashboard = /localhost|127\.0\.0\.1/.test(API_BASE) ? "http://localhost:8080" : "https://app.flagsmith.com";
 console.log("");
-console.log(`Flag      ${FLAG} (control = "${CONTROL_VALUE}", ${VARIANT_KEY} = "${VARIANT_VALUE}")`);
-console.log(`Metric    ${METRIC_NAME} on "${METRIC_EVENT}"`);
+console.log(`Flags     ${FLAGS.map((flag) => flag.name).join(", ")}`);
+console.log(`Segments  ${SEGMENTS.map((segment) => segment.name).join(", ")}`);
+console.log(`Metric    Order completed on "order_completed"`);
 console.log(`Status    ${experiment.status}`);
 console.log(`Dashboard ${dashboard}/project/${project.id}/environment/${environment.api_key}/experiments/${experiment.id}`);
 console.log("");
