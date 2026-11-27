@@ -1,31 +1,85 @@
 1
-00:00:00,300 --> 00:00:06,800
-A flag change looks small. This one moves a quarter of your customers.
+00:00:00,300 --> 00:00:03,800
+A feature flag is supposed to make production
+safer.
 
 2
-00:00:07,000 --> 00:00:13,300
-Your dashboard shows the rule. It never shows the people it moves.
+00:00:04,000 --> 00:00:08,750
+Then one segment edit moves 1,271 customers.
 
 3
-00:00:13,600 --> 00:00:24,800
-Preflight evaluates your live Flagsmith environment, and a copy with the change applied, against the same five thousand identities, using Flagsmith's own engine.
+00:00:08,950 --> 00:00:13,490
+Your dashboard shows the rule, never the 5,004
+people behind it.
 
 4
-00:00:25,000 --> 00:00:34,300
-Twelve hundred and seventy-one customers change. Every one explained: they left VIP, so their pricing reverts.
+00:00:13,700 --> 00:00:15,220
+So we built Preflight.
 
 5
-00:00:34,600 --> 00:00:44,800
-Every dot is an identity: lifetime value, orders, country. Red is a different answer. That's the blast radius.
+00:00:15,260 --> 00:00:19,830
+It rehearses your change against your live
+Flagsmith environment:
 
 6
-00:00:45,000 --> 00:00:56,800
-Then it audits the targeting. The beta default has never been served, because one segment overrides everyone. Editing it does nothing.
+00:00:19,870 --> 00:00:22,920
+the same 5,004 identities, the same engine.
 
 7
-00:00:57,000 --> 00:01:08,800
-Gate it in CI. One command fails the pull request above your blast-radius budget. Nothing writes until a human approves.
+00:00:23,200 --> 00:00:25,000
+Before and after.
 
 8
-00:01:09,000 --> 00:01:20,000
-Rehearse. Explain. Audit. Gate. Preflight. Open source, built on Flagsmith.
+00:00:25,200 --> 00:00:31,900
+1,271 customers get a different answer. 25.4
+percent.
+
+9
+00:00:32,500 --> 00:00:35,400
+They left VIP, so pricing reverts.
+
+10
+00:00:35,700 --> 00:00:40,480
+Every dot is a real identity: value, orders,
+country.
+
+11
+00:00:41,000 --> 00:00:44,980
+Red is a different answer. That's the blast
+radius.
+
+12
+00:00:45,400 --> 00:00:47,990
+Then Preflight audits your targeting.
+
+13
+00:00:49,500 --> 00:00:54,356
+This default has never been served: one
+segment overrides everyone.
+
+14
+00:00:54,396 --> 00:00:56,150
+Editing it does nothing.
+
+15
+00:00:57,400 --> 00:01:02,440
+In CI, one command fails the pull request
+above your blast-radius budget.
+
+16
+00:01:03,200 --> 00:01:06,800
+Nothing writes to production until a human
+approves.
+
+17
+00:01:09,700 --> 00:01:13,730
+Rehearse. Explain. Audit. Gate.
+
+18
+00:01:14,000 --> 00:01:19,100
+That's Preflight. Open source, built on
+Flagsmith's own engine.
+
+19
+00:01:19,300 --> 00:01:21,960
+Try it before your next flag change.

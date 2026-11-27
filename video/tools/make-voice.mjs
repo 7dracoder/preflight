@@ -1,15 +1,19 @@
 /**
- * Narration assembly.
+ * Narration for the Preflight film.
  *
- * Each scene owns a fixed slot of the film. A line is synthesised, then gently
- * time-stretched to fit its slot so the edit never drifts.
+ * The film is one fixed 84-second camera journey, so every line has an absolute
+ * start time tied to what is on screen. Lines are generated one at a time, so a
+ * new voice never shifts the edit.
  *
- *   node video/tools/make-voice.mjs            # Murf if .local/murf.key exists
- *   SCRATCH=1 node video/tools/make-voice.mjs  # Microsoft en-IN male, timing only
+ *   node video/tools/make-voice.mjs                 # Murf if .local/murf.key exists, else Edge
+ *   PROVIDER=edge node video/tools/make-voice.mjs   # Microsoft neural voice
+ *   PROVIDER=murf VOICE_ID=en-IN-aarav node ...     # Murf trial voice
+ *   PROVIDER=elevenlabs VOICE_ID=... node ...       # ElevenLabs (needs .local/eleven.key)
  *
- * Murf: free trial at https://murf.ai/api (100k chars, no card). Save the key in
- * .local/murf.key. VOICE_ID defaults to en-IN-aarav; en-IN-rohan is the other
- * English (India) male narrator.
+ * Edge default: en-US-BrianMultilingualNeural, a young, conversational male.
+ * Murf has the Indian English males: en-IN-aarav (young) and en-IN-rohan.
+ *
+ * Also writes docs/preflight-demo.srt from the measured line lengths.
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -22,21 +26,35 @@ const ffmpeg = require("ffmpeg-static");
 const ROOT = path.resolve(import.meta.dirname, "..");
 const WORK = path.resolve(ROOT, "..", ".local", "vo");
 const OUT = path.join(ROOT, "assets", "vo.mp3");
+const SRT = path.resolve(ROOT, "..", "docs", "preflight-demo.srt");
+const DURATION = 84;
 fs.mkdirSync(WORK, { recursive: true });
 
+/* at = seconds into the film. Keep each line inside its scene. */
 const LINES = [
-  "A flag change looks small. This one moves a quarter of your customers.",
-  "Your dashboard shows the rule. It never shows the people it moves.",
-  "Preflight evaluates your live Flagsmith environment, and a copy with the change applied, against the same five thousand identities, using Flagsmith's own engine.",
-  "Twelve hundred and seventy-one customers change. Every one explained: they left V I P, so their pricing reverts.",
-  "Every dot is an identity: lifetime value, orders, country. Red is a different answer. That's the blast radius.",
-  "Then it audits the targeting. The beta default has never been served, because one segment overrides everyone. Editing it does nothing.",
-  "Gate it in C I. One command fails the pull request above your blast-radius budget. Nothing writes until a human approves.",
-  "Rehearse. Explain. Audit. Gate. Preflight. Open source, built on Flagsmith.",
+  { at: 0.3, text: "A feature flag is supposed to make production safer." },
+  { at: 4.0, text: "Then one segment edit moves 1,271 customers." },
+  { at: 8.95, text: "Your dashboard shows the rule, never the 5,004 people behind it." },
+  {
+    at: 13.7,
+    text: "So we built Preflight. It rehearses your change against your live Flagsmith environment: the same 5,004 identities, the same engine.",
+  },
+  { at: 23.2, text: "Before and after." },
+  { at: 25.2, text: "1,271 customers get a different answer. 25.4 percent." },
+  { at: 32.5, text: "They left VIP, so pricing reverts." },
+  { at: 35.7, text: "Every dot is a real identity: value, orders, country." },
+  { at: 41.0, text: "Red is a different answer. That's the blast radius." },
+  { at: 45.4, text: "Then Preflight audits your targeting." },
+  { at: 49.5, text: "This default has never been served: one segment overrides everyone. Editing it does nothing." },
+  { at: 57.4, text: "In CI, one command fails the pull request above your blast-radius budget." },
+  { at: 63.2, text: "Nothing writes to production until a human approves." },
+  { at: 69.7, text: "Rehearse. Explain. Audit. Gate." },
+  { at: 74.0, text: "That's Preflight. Open source, built on Flagsmith's own engine." },
+  { at: 79.3, text: "Try it before your next flag change." },
 ];
 
-const STARTS = [0, 7, 13.5, 25, 34.5, 45, 57, 69];
-const SLOTS = [7, 6.5, 11.5, 9.5, 10.5, 12, 12, 15];
+const EDGE_VOICE = process.env.VOICE_ID || "en-US-BrianMultilingualNeural";
+const EDGE_RATE = process.env.RATE || "-2%";
 
 function duration(file) {
   const result = spawnSync(ffmpeg, ["-i", file], { encoding: "utf8" });
@@ -45,53 +63,9 @@ function duration(file) {
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
 }
 
-function elevenlabs(text, index, previous, next) {
-  const key = fs.readFileSync(path.resolve(ROOT, "..", ".local", "eleven.key"), "utf8").trim();
-  const voice = process.env.VOICE_ID;
-  if (!voice) throw new Error("VOICE_ID is not set");
-
-  const body = {
-    text,
-    model_id: process.env.MODEL_ID || "eleven_multilingual_v2",
-    voice_settings: {
-      stability: 0.42,
-      similarity_boost: 0.8,
-      style: 0.35,
-      use_speaker_boost: true,
-    },
-    previous_text: previous || undefined,
-    next_text: next || undefined,
-  };
-
-  const response = spawnSync(
-    "curl",
-    [
-      "-sS",
-      "-X",
-      "POST",
-      `https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_128`,
-      "-H",
-      `xi-api-key: ${key}`,
-      "-H",
-      "content-type: application/json",
-      "--data-binary",
-      JSON.stringify(body),
-      "-o",
-      path.join(WORK, `${String(index + 1).padStart(2, "0")}.mp3`),
-      "-w",
-      "%{http_code}",
-    ],
-    { encoding: "utf8" },
-  );
-
-  if (response.stdout.trim() !== "200") {
-    throw new Error(`ElevenLabs HTTP ${response.stdout.trim()}`);
-  }
-}
-
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function scratch(text, index) {
+async function edge(text, index) {
   const file = path.join(WORK, `${String(index + 1).padStart(2, "0")}.mp3`);
   let last = "";
   for (let attempt = 1; attempt <= 4; attempt += 1) {
@@ -101,8 +75,8 @@ async function scratch(text, index) {
         "-m",
         "edge_tts",
         "--voice",
-        "en-IN-PrabhatNeural",
-        "--rate=+6%",
+        EDGE_VOICE,
+        `--rate=${EDGE_RATE}`,
         "--text",
         text,
         "--write-media",
@@ -118,9 +92,7 @@ async function scratch(text, index) {
 }
 
 async function murf(text, index) {
-  const key = fs
-    .readFileSync(path.resolve(ROOT, "..", ".local", "murf.key"), "utf8")
-    .trim();
+  const key = fs.readFileSync(path.resolve(ROOT, "..", ".local", "murf.key"), "utf8").trim();
   const voice = process.env.VOICE_ID || "en-IN-aarav";
   const file = path.join(WORK, `${String(index + 1).padStart(2, "0")}.mp3`);
 
@@ -148,32 +120,162 @@ async function murf(text, index) {
   fs.writeFileSync(file, Buffer.from(await audio.arrayBuffer()));
 }
 
-const scratchMode = process.env.SCRATCH === "1";
-const murfKey = path.resolve(ROOT, "..", ".local", "murf.key");
-const murfMode = !scratchMode && fs.existsSync(murfKey);
-const provider = scratchMode ? "scratch" : murfMode ? "murf" : "elevenlabs";
-for (let index = 0; index < LINES.length; index += 1) {
-  process.stdout.write(`${index + 1}. ${provider}\n`);
-  if (scratchMode) await scratch(LINES[index], index);
-  else if (murfMode) await murf(LINES[index], index);
-  else elevenlabs(LINES[index], index, LINES[index - 1], LINES[index + 1]);
+function elevenlabs(text, index, previous, next) {
+  const key = fs.readFileSync(path.resolve(ROOT, "..", ".local", "eleven.key"), "utf8").trim();
+  const voice = process.env.VOICE_ID;
+  if (!voice) throw new Error("VOICE_ID is not set");
+
+  const body = {
+    text,
+    model_id: process.env.MODEL_ID || "eleven_multilingual_v2",
+    voice_settings: { stability: 0.42, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true },
+    previous_text: previous || undefined,
+    next_text: next || undefined,
+  };
+
+  const response = spawnSync(
+    "curl",
+    [
+      "-sS",
+      "-X",
+      "POST",
+      `https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_128`,
+      "-H",
+      `xi-api-key: ${key}`,
+      "-H",
+      "content-type: application/json",
+      "--data-binary",
+      JSON.stringify(body),
+      "-o",
+      path.join(WORK, `${String(index + 1).padStart(2, "0")}.mp3`),
+      "-w",
+      "%{http_code}",
+    ],
+    { encoding: "utf8" },
+  );
+  if (response.stdout.trim() !== "200") throw new Error(`ElevenLabs HTTP ${response.stdout.trim()}`);
+}
+
+/* ---------- subtitles ---------- */
+
+function stamp(seconds) {
+  const ms = Math.max(0, Math.round(seconds * 1000));
+  const h = String(Math.floor(ms / 3600000)).padStart(2, "0");
+  const m = String(Math.floor((ms % 3600000) / 60000)).padStart(2, "0");
+  const s = String(Math.floor((ms % 60000) / 1000)).padStart(2, "0");
+  const r = String(ms % 1000).padStart(3, "0");
+  return `${h}:${m}:${s},${r}`;
+}
+
+function wrap(text, max = 46) {
+  const words = text.split(/\s+/);
+  const out = [];
+  let line = "";
+  for (const word of words) {
+    if (!line) line = word;
+    else if (`${line} ${word}`.length <= max) line += ` ${word}`;
+    else {
+      out.push(line);
+      line = word;
+    }
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+function splitLong(sentence, max) {
+  if (sentence.length <= max) return [sentence];
+  for (const cut of [": ", " — ", ", "]) {
+    let best = -1;
+    for (let index = sentence.indexOf(cut); index !== -1; index = sentence.indexOf(cut, index + 1)) {
+      if (Math.abs(index - sentence.length / 2) < Math.abs(best - sentence.length / 2)) best = index;
+    }
+    if (best > 8) {
+      const left = sentence.slice(0, best + cut.length).trim();
+      const right = sentence.slice(best + cut.length).trim();
+      if (left.length > 8 && right.length > 8) {
+        return [...splitLong(left, max), ...splitLong(right, max)];
+      }
+    }
+  }
+  return wrap(sentence, max);
+}
+
+function splitCues(text) {
+  const sentences = text.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean);
+  const pieces = sentences.flatMap((sentence) => splitLong(sentence, 88));
+  const cues = [];
+  for (const piece of pieces) {
+    const last = cues[cues.length - 1];
+    const combined = last ? `${last} ${piece}` : "";
+    if (last && combined.length <= 92 && wrap(combined, 46).length <= 2) {
+      cues[cues.length - 1] = combined;
+    } else cues.push(piece);
+  }
+  return cues;
+}
+
+function writeSrt(entries) {
+  const blocks = [];
+  entries.forEach((entry, index) => {
+    blocks.push(
+      `${index + 1}\n${stamp(entry.start)} --> ${stamp(entry.end)}\n${entry.text}\n`,
+    );
+  });
+  fs.writeFileSync(SRT, blocks.join("\n"), "utf8");
+}
+
+/* ---------- main ---------- */
+
+const provider =
+  process.env.PROVIDER ||
+  (fs.existsSync(path.resolve(ROOT, "..", ".local", "murf.key")) ? "murf" : "edge");
+
+const srtOnly = process.env.SRT_ONLY === "1";
+if (!srtOnly) {
+  for (let index = 0; index < LINES.length; index += 1) {
+    process.stdout.write(`${index + 1}. ${provider}\n`);
+    if (provider === "edge") await edge(LINES[index].text, index);
+    else if (provider === "murf") await murf(LINES[index].text, index);
+    else if (provider === "elevenlabs")
+      elevenlabs(LINES[index].text, index, LINES[index - 1]?.text, LINES[index + 1]?.text);
+    else throw new Error(`Unknown PROVIDER "${provider}" (edge, murf or elevenlabs)`);
+  }
 }
 
 const files = LINES.map((_, index) => path.join(WORK, `${String(index + 1).padStart(2, "0")}.mp3`));
 const durations = files.map(duration);
 const filters = [];
 const pads = [];
+const subtitles = [];
 
 files.forEach((file, index) => {
-  const fit = Math.max(0.5, SLOTS[index] - 0.45);
-  const tempo = durations[index] > fit ? Math.min(1.4, durations[index] / fit) : 1;
-  const delay = Math.round(STARTS[index] * 1000);
+  const next = LINES[index + 1]?.at ?? DURATION;
+  const available = next - LINES[index].at - 0.2;
+  const tempo = durations[index] > available ? Math.min(1.18, durations[index] / available) : 1;
+  const fitted = durations[index] / tempo;
+  const delay = Math.round(LINES[index].at * 1000);
+  const fadeOut = Math.max(0, fitted - 0.08);
   filters.push(
-    `[${index}:a]atempo=${tempo.toFixed(3)},adelay=${delay}|${delay},apad=pad_dur=0.1[a${index}]`,
+    `[${index}:a]highpass=f=70,atempo=${tempo.toFixed(3)},afade=t=in:st=0:d=0.02,afade=t=out:st=${fadeOut.toFixed(2)}:d=0.08,adelay=${delay}|${delay},apad=pad_dur=0.08[a${index}]`,
   );
   pads.push(`[a${index}]`);
+
+  const chunks = splitCues(LINES[index].text);
+  let cursor = LINES[index].at;
+  const totalChars = chunks.reduce((sum, chunk) => sum + chunk.replace(/\n/g, " ").length, 0);
+  chunks.forEach((chunk, chunkIndex) => {
+    const chars = chunk.replace(/\n/g, " ").length;
+    const share = (chars / totalChars) * fitted;
+    const start = cursor;
+    const end = chunkIndex === chunks.length - 1 ? start + share : start + share - 0.04;
+    subtitles.push({ start, end: Math.min(DURATION - 0.2, end), text: wrap(chunk, 46).join("\n") });
+    cursor += share;
+  });
+
   process.stdout.write(
-    `${index + 1}: ${durations[index].toFixed(2)}s in ${SLOTS[index]}s slot (tempo ${tempo.toFixed(2)})\n`,
+    `${index + 1}: ${durations[index].toFixed(2)}s at ${LINES[index].at.toFixed(1)}s` +
+      `${tempo > 1 ? ` (tempo ${tempo.toFixed(2)})` : ""}${tempo >= 1.18 ? "  <-- TIGHT" : ""}\n`,
   );
 });
 
@@ -181,7 +283,7 @@ const args = [
   "-y",
   ...files.flatMap((file) => ["-i", file]),
   "-filter_complex",
-  `${filters.join(";")};${pads.join("")}amix=inputs=${files.length}:normalize=0,alimiter=limit=0.95[out]`,
+  `${filters.join(";")};${pads.join("")}amix=inputs=${files.length}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=9,alimiter=limit=0.94[out]`,
   "-map",
   "[out]",
   "-ar",
@@ -199,4 +301,5 @@ if (encode.status !== 0) {
   throw new Error("ffmpeg mix failed");
 }
 
-process.stdout.write(`\nWrote ${OUT}\n`);
+writeSrt(subtitles);
+process.stdout.write(`\nWrote ${OUT}\nWrote ${SRT}\n`);

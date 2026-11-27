@@ -55,17 +55,20 @@ FF=node_modules/ffmpeg-static/ffmpeg.exe
 The narration is generated per scene (`tools/make-voice.mjs`) and each line is fitted to its fixed slot, so replacing the voice never shifts the edit.
 
 ```bash
+# Edge (default): a natural, conversational young male.
+PROVIDER=edge node tools/make-voice.mjs
+RATE=-4% PROVIDER=edge node tools/make-voice.mjs
+
 # Murf (default when .local/murf.key exists). Free API trial: https://murf.ai/api
-# en-IN-aarav is the young male; en-IN-rohan is the narrator alternative.
-node tools/make-voice.mjs
-VOICE_ID=en-IN-rohan node tools/make-voice.mjs
+# en-IN-aarav is the young Indian male; en-IN-rohan is the narrator alternative.
+PROVIDER=murf node tools/make-voice.mjs
+PROVIDER=murf VOICE_ID=en-IN-rohan node tools/make-voice.mjs
 
-# ElevenLabs fallback (needs .local/eleven.key and VOICE_ID)
-node tools/make-voice.mjs
-
-# Timing-only scratch voice:
-SCRATCH=1 node tools/make-voice.mjs
+# ElevenLabs (needs .local/eleven.key and VOICE_ID)
+PROVIDER=elevenlabs VOICE_ID=... node tools/make-voice.mjs
 ```
+
+The script also rewrites `../docs/preflight-demo.srt` from the measured line lengths.
 
 `tools/pick-voice.mjs` lists young Indian male voices from the ElevenLabs shared library.
 
