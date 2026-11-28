@@ -21,7 +21,7 @@ What the film shows:
 0:57 CI gate: exit 1 above a 15% blast radius
 1:09 Rehearse. Explain. Audit. Gate. — end card
 
-How it works: Preflight loads the environment document with a server-side SDK key, builds two Flagsmith EnvironmentModels (current and proposed), and evaluates the same identities against both. No targeting logic is reimplemented, so a simulated decision cannot drift from production. `verify` compares Preflight with the official @flagsmith/nodejs SDK identity by identity: zero divergences.
+How it works: Preflight reads your live settings from Flagsmith, makes a copy with your change applied, and runs both through Flagsmith's own flag engine against the same 5,004 sample customers. No targeting logic is reimplemented, so the rehearsal cannot disagree with production. `verify` checks it against the official @flagsmith/nodejs SDK customer by customer: zero divergences.
 
 Repo: https://github.com/7dracoder/preflight
 Stack: Node, Flagsmith engine, Vite, Three.js. Film built with Bang Motion (MIT).

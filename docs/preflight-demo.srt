@@ -1,107 +1,116 @@
 1
-00:00:00,300 --> 00:00:03,877
-Hi. This all started with one flag edit, and
-one bad call I still think about.
+00:00:00,300 --> 00:00:03,339
+Hi. This all started with one small flag
+change.
 
 2
-00:00:04,312 --> 00:00:08,663
-Last year, that edit sent our VIP price to
-every single customer at once, in production.
+00:00:03,573 --> 00:00:07,936
+One edit, and our VIP price went out to every
+customer at once, in production.
 
 3
-00:00:08,923 --> 00:00:13,594
-The dashboard showed the rule, but not the
-5,004 people it moved, or who they were.
+00:00:08,133 --> 00:00:12,638
+The dashboard showed the rule. It never showed
+the 5,004 people that rule would touch.
 
 4
-00:00:13,908 --> 00:00:18,584
-So I built Preflight. It rehearses your change
-on your live Flagsmith data:
+00:00:13,415 --> 00:00:14,487
+So I built Preflight.
 
 5
-00:00:18,634 --> 00:00:23,598
-the same 5,004 identities, the same engine
-production runs, so nothing drifts.
+00:00:14,537 --> 00:00:18,869
+It reads your real settings from Flagsmith,
+makes a copy with your change applied,
 
 6
-00:00:24,123 --> 00:00:25,931
-Before and after, side by side.
+00:00:18,919 --> 00:00:22,764
+and runs both through the exact same rules
+your app uses in production.
 
 7
-00:00:26,246 --> 00:00:29,122
-1,271 customers get a different answer.
+00:00:22,962 --> 00:00:24,820
+Before and after, side by side.
 
 8
-00:00:29,172 --> 00:00:34,398
-That's 25.4 percent of everyone we tested,
-found in 387 milliseconds.
+00:00:25,160 --> 00:00:29,229
+1,271 of those 5,004 customers get a different
+answer.
 
 9
-00:00:35,011 --> 00:00:38,234
-They left VIP, so their price quietly reverts.
+00:00:29,279 --> 00:00:32,914
+That's 25.4 percent, found in 387
+milliseconds.
 
 10
-00:00:38,383 --> 00:00:43,606
-Every dot is a real identity: its value, its
-orders, its country, pulled from real data.
+00:00:33,195 --> 00:00:36,612
+They left VIP, so their price quietly goes
+back up.
 
 11
-00:00:44,219 --> 00:00:47,673
-Red is a different answer. That's the blast
-radius, and it's the only number that matters.
+00:00:37,271 --> 00:00:38,702
+Every dot is one real customer:
 
 12
-00:00:47,723 --> 00:00:51,643
-I've merged changes like that blind, more than
-once. I won't do it again.
+00:00:38,752 --> 00:00:41,622
+what they spend, how often they order, and
+where they live.
 
 13
-00:00:51,703 --> 00:00:54,367
-Preflight's audit found a rule that's never
-served:
+00:00:42,021 --> 00:00:43,604
+Red means their answer changed.
 
 14
-00:00:54,417 --> 00:00:57,879
-one segment overrides everyone, so editing it
-does nothing at all.
+00:00:43,654 --> 00:00:47,022
+That's the blast radius, and it's the only
+number that matters.
 
 15
-00:00:57,929 --> 00:00:59,469
-It looks live, but it isn't.
+00:00:47,091 --> 00:00:50,448
+I've shipped changes like that blind before. I
+won't do it again.
 
 16
-00:00:59,839 --> 00:01:04,091
-In CI, one command fails the pull request
-whenever a change goes over your blast-radius
+00:00:50,730 --> 00:00:52,747
+The audit found a rule that never runs.
 
 17
-00:01:04,141 --> 00:01:05,428
-budget, before it merges.
+00:00:52,797 --> 00:00:56,138
+One group matches everyone, so the default
+value reaches nobody,
 
 18
-00:01:05,499 --> 00:01:09,060
-Nothing writes to production until a real
-human approves it. Every time, no exceptions.
+00:00:56,188 --> 00:00:58,093
+and editing it does nothing at all.
 
 19
-00:01:09,110 --> 00:01:10,114
-That's the whole point.
+00:00:58,374 --> 00:01:02,438
+In CI, one command blocks the pull request if
+too many customers change,
 
 20
-00:01:10,374 --> 00:01:13,862
-Rehearse. Explain. Audit. Gate. That's the
-whole loop, every single time.
+00:01:02,488 --> 00:01:03,681
+before it can merge.
 
 21
-00:01:14,076 --> 00:01:18,350
+00:01:03,962 --> 00:01:07,800
+And nothing is written back to production
+until a real person approves it.
+
+22
+00:01:07,850 --> 00:01:08,951
+No exceptions, ever.
+
+23
+00:01:09,515 --> 00:01:13,878
+Rehearse. Explain. Audit. Gate. That's the
+whole loop.
+
+24
+00:01:14,159 --> 00:01:18,935
 Preflight is open source, built on Flagsmith's
 own engine, and free to run right now.
 
-22
-00:01:18,720 --> 00:01:21,922
+25
+00:01:19,216 --> 00:01:23,720
 Try it on your next flag change, before it
-reaches production.
-
-23
-00:01:21,972 --> 00:01:23,700
-It's one command, and it's free.
+ships. It's one command, and it's free.

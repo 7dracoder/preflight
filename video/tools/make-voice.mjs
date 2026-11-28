@@ -41,55 +41,55 @@ fs.mkdirSync(TRIM, { recursive: true });
 const LINES = [
   {
     at: 0.3,
-    text: "Hi. This all started with one flag edit, and one bad call I still think about.",
+    text: "Hi. This all started with one small flag change.",
   },
   {
     at: 4.0,
-    text: "Last year, that edit sent our VIP price to every single customer at once, in production.",
+    text: "One edit, and our VIP price went out to every customer at once, in production.",
   },
   {
     at: 8.95,
-    text: "The dashboard showed the rule, but not the 5,004 people it moved, or who they were.",
+    text: "The dashboard showed the rule. It never showed the 5,004 people that rule would touch.",
   },
   {
     at: 13.7,
-    text: "So I built Preflight. It rehearses your change on your live Flagsmith data: the same 5,004 identities, the same engine production runs, so nothing drifts.",
+    text: "So I built Preflight. It reads your real settings from Flagsmith, makes a copy with your change applied, and runs both through the exact same rules your app uses in production.",
   },
   { at: 23.2, text: "Before and after, side by side." },
   {
     at: 25.2,
-    text: "1,271 customers get a different answer. That's 25.4 percent of everyone we tested, found in 387 milliseconds.",
+    text: "1,271 of those 5,004 customers get a different answer. That's 25.4 percent, found in 387 milliseconds.",
   },
-  { at: 32.5, text: "They left VIP, so their price quietly reverts." },
+  { at: 32.5, text: "They left VIP, so their price quietly goes back up." },
   {
     at: 35.7,
-    text: "Every dot is a real identity: its value, its orders, its country, pulled from real data.",
+    text: "Every dot is one real customer: what they spend, how often they order, and where they live.",
   },
   {
     at: 41.0,
-    text: "Red is a different answer. That's the blast radius, and it's the only number that matters.",
+    text: "Red means their answer changed. That's the blast radius, and it's the only number that matters.",
   },
-  { at: 45.4, text: "I've merged changes like that blind, more than once. I won't do it again." },
+  { at: 45.4, text: "I've shipped changes like that blind before. I won't do it again." },
   {
     at: 49.5,
-    text: "Preflight's audit found a rule that's never served: one segment overrides everyone, so editing it does nothing at all. It looks live, but it isn't.",
+    text: "The audit found a rule that never runs. One group matches everyone, so the default value reaches nobody, and editing it does nothing at all.",
   },
   {
     at: 57.4,
-    text: "In CI, one command fails the pull request whenever a change goes over your blast-radius budget, before it merges.",
+    text: "In CI, one command blocks the pull request if too many customers change, before it can merge.",
   },
   {
     at: 63.2,
-    text: "Nothing writes to production until a real human approves it. Every time, no exceptions. That's the whole point.",
+    text: "And nothing is written back to production until a real person approves it. No exceptions, ever.",
   },
-  { at: 69.7, text: "Rehearse. Explain. Audit. Gate. That's the whole loop, every single time." },
+  { at: 69.7, text: "Rehearse. Explain. Audit. Gate. That's the whole loop." },
   {
     at: 74.0,
     text: "Preflight is open source, built on Flagsmith's own engine, and free to run right now.",
   },
   {
     at: 79.3,
-    text: "Try it on your next flag change, before it reaches production. It's one command, and it's free.",
+    text: "Try it on your next flag change, before it ships. It's one command, and it's free.",
   },
 ];
 

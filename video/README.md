@@ -52,7 +52,7 @@ FF=node_modules/ffmpeg-static/ffmpeg.exe
 
 ## Voice
 
-The narration is generated per scene (`tools/make-voice.mjs`) and each line is fitted to its fixed slot, so replacing the voice never shifts the edit. It opens with the incident that prompted the project, then keeps every product beat on its scene; edit the two opening lines and the sign-off in `LINES` to tell your own version of that story.
+The narration is one continuous ElevenLabs take (`tools/make-voice.mjs`) — no per-line stitching, so words are never clipped. One uniform tempo fits the take to the film, and the subtitles are rebuilt from ElevenLabs' character timings. It opens with the incident that prompted the project, then explains each product beat in plain language; edit the lines in `LINES` to tell your own version of that story.
 
 ```bash
 # Edge (default): a natural, conversational young male.
