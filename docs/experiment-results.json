@@ -1,0 +1,76 @@
+{
+  "experiment": {
+    "id": 3,
+    "name": "Checkout CTA copy",
+    "feature": "checkout_cta",
+    "hypothesis": "Reassuring checkout copy (\"Pay now — encrypted checkout\") converts more completed orders than the neutral \"Complete order\".",
+    "status": "completed",
+    "started_at": "2026-11-27T03:24:12.925687Z",
+    "ended_at": "2026-11-28T15:36:54.014002Z",
+    "rollout_decision": "variant",
+    "rollout_variant": 3,
+    "results_as_of": "2026-11-28T15:34:12.922403Z"
+  },
+  "metrics": [
+    {
+      "id": 3,
+      "name": "Order completed",
+      "role": "primary",
+      "aggregation": "occurrence",
+      "expected_direction": "increase",
+      "arms": {
+        "control": {
+          "n": 752,
+          "sum": 63,
+          "sum_squares": 63
+        },
+        "assurance": {
+          "n": 750,
+          "sum": 106,
+          "sum_squares": 106
+        }
+      },
+      "inference": {
+        "lift": 0.687026455026455,
+        "ci_low": 0.1891352911083259,
+        "ci_high": 1.184917618944584,
+        "chance_to_win": 0.9965796459324088
+      }
+    },
+    {
+      "id": 4,
+      "name": "Checkout started",
+      "role": "secondary",
+      "aggregation": "occurrence",
+      "expected_direction": "increase",
+      "arms": {
+        "control": {
+          "n": 752,
+          "sum": 396,
+          "sum_squares": 396
+        },
+        "assurance": {
+          "n": 750,
+          "sum": 369,
+          "sum_squares": 369
+        }
+      },
+      "inference": {
+        "lift": -0.06569696969696963,
+        "ci_low": -0.15863086128223242,
+        "ci_high": 0.02723692188829316,
+        "chance_to_win": 0.08294358949403341
+      }
+    }
+  ],
+  "winner": {
+    "key": "assurance",
+    "value": "Pay now — encrypted checkout",
+    "option_id": 3
+  },
+  "verification": {
+    "identities": 5004,
+    "receiving_winner": 5004,
+    "sample": "preflight_00000…preflight_04999 plus four boundary identities"
+  }
+}

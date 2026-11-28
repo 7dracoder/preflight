@@ -79,6 +79,12 @@ function evaluateIdentity(environmentModel, { identifier, traits }) {
     environment_api_key: environmentModel.apiKey,
   });
   const context = getEvaluationContext(environmentModel, identity);
+  // Flagsmith experiments write their rollout rule against `$.identity.key`,
+  // but this engine's identity context only exposes `identifier`. Mirror it so
+  // percentage-split experiment segments evaluate instead of silently missing.
+  if (context.identity && context.identity.key === undefined) {
+    context.identity.key = context.identity.identifier;
+  }
   const { segments, segmentOverrides } = engine.evaluateSegments(context);
   const flags = engine.evaluateFeatures(context, segmentOverrides);
 

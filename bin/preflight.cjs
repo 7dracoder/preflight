@@ -24,6 +24,17 @@ const { readConfig, fetchDocument } = require("../server/config.cjs");
 const { applyProposal } = require("../server/apply.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
+
+// Match `npm start`: a local .env is enough for CLI commands. Shell-exported
+// values still win, and a missing file is not an error.
+if (typeof process.loadEnvFile === "function") {
+  try {
+    process.loadEnvFile();
+  } catch {
+    /* .env is optional */
+  }
+}
+
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code, text) => (useColor ? `\u001b[${code}m${text}\u001b[0m` : String(text));
 const bold = (text) => paint("1", text);

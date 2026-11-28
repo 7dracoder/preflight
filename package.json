@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Rehearse a Flagsmith change against thousands of identities before it ships.",
+  "engines": {
+    "node": ">=20.12"
+  },
   "bin": {
     "preflight": "./bin/preflight.cjs"
   },

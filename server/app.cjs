@@ -133,12 +133,22 @@ function createApi(config, { documentTtlMs = 15_000 } = {}) {
         [3, "Order completed"],
         [4, "Checkout started"],
       ]);
-      const response = await fetch(
-        `${config.apiUrl}/api/v1/environments/${config.environmentKey}/experiments/3/results/`,
-        { headers: { authorization: `Token ${config.adminKey}` } },
-      );
-      if (!response.ok) return { error: `HTTP ${response.status}` };
-      return summarizeExperiment(await response.json(), metricNames);
+      const headers = { authorization: `Token ${config.adminKey}` };
+      const base = `${config.apiUrl}/api/v1/environments/${config.environmentKey}/experiments/3`;
+      const [detailResponse, resultsResponse] = await Promise.all([
+        fetch(`${base}/`, { headers }),
+        fetch(`${base}/results/`, { headers }),
+      ]);
+      if (!detailResponse.ok) return { error: `HTTP ${detailResponse.status}` };
+      if (!resultsResponse.ok) return { error: `HTTP ${resultsResponse.status}` };
+      const detail = await detailResponse.json();
+      return {
+        ...summarizeExperiment(await resultsResponse.json(), metricNames),
+        status: detail.status ?? null,
+        endedAt: detail.ended_at ?? null,
+        rolloutDecision: detail.rollout_decision ?? null,
+        rolloutVariant: detail.rollout_variant ?? null,
+      };
     } catch (error) {
       return { error: error.message };
     }

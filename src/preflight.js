@@ -53,8 +53,13 @@ async function request(path, options) {
 }
 
 function renderExperiment(experiment) {
+  const completed = experiment?.status === "completed";
   if (els.experimentTitle) {
-    els.experimentTitle.textContent = experiment?.sample ? "Sample experiment" : "Live experiment";
+    els.experimentTitle.textContent = experiment?.sample
+      ? "Sample experiment"
+      : completed
+        ? "Completed experiment"
+        : "Live experiment";
   }
   if (!experiment) {
     els.experiment.innerHTML = '<p class="muted">No experiment results available.</p>';
@@ -79,15 +84,29 @@ function renderExperiment(experiment) {
   const winner = experiment.arms.reduce((best, arm) =>
     (arm.rate ?? 0) > (best.rate ?? 0) ? arm : best,
   );
+  const headline = completed
+    ? `<strong>${winner.name}</strong> won · ${pct(experiment.chanceToWin)} confidence`
+    : `<strong>${winner.name}</strong> leads by ${pct(experiment.lift)} · ${pct(experiment.chanceToWin)} chance to win`;
+  const ended = experiment.endedAt ? experiment.endedAt.slice(0, 10) : null;
+  const outcome =
+    experiment.rolloutDecision === "control"
+      ? "control kept for 100%"
+      : experiment.rolloutDecision === "disable"
+        ? "flag disabled"
+        : experiment.rolloutDecision === "variant"
+          ? "winner rolled out to 100%"
+          : "results frozen";
+  const evidence = experiment.sample
+    ? "Bundled sample results for this demo."
+    : completed
+      ? `Read live from Flagsmith. Ended ${ended ?? "—"}; ${outcome}.`
+      : "Read live from Flagsmith. This is the evidence behind the proposals.";
 
   els.experiment.innerHTML = `
     <div class="metric-line">${experiment.metric}</div>
     ${rows}
-    <div class="inference">
-      <strong>${winner.name}</strong> leads by ${pct(experiment.lift)} ·
-      ${pct(experiment.chanceToWin)} chance to win
-    </div>
-    <p class="muted small">${experiment.sample ? "Bundled sample results for this demo." : "Read live from Flagsmith."} This is the evidence behind the proposals.</p>
+    <div class="inference">${headline}</div>
+    <p class="muted small">${evidence}</p>
   `;
 }
 
