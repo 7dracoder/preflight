@@ -6,11 +6,13 @@
  * to the domain modules (proposals, simulator, apply). Nothing in this file
  * knows about Vite.
  */
+const fs = require("node:fs");
+
 const { simulate, sampleIdentities, COUNTRIES } = require("./simulator.cjs");
 const { buildProposals } = require("./proposals.cjs");
 const { applyProposal } = require("./apply.cjs");
 const { audit } = require("./audit.cjs");
-const { fetchDocument: fetchEnvironmentDocument } = require("./config.cjs");
+const { fetchDocument: fetchEnvironmentDocument, readDocumentFile } = require("./config.cjs");
 
 const API_PREFIX = "/api/preflight";
 const DEFAULT_COUNT = 5000;
@@ -109,13 +111,22 @@ function createApi(config, { documentTtlMs = 15_000 } = {}) {
     if (!force && documentCache.value && Date.now() - documentCache.fetchedAt < documentTtlMs) {
       return documentCache.value;
     }
-    const document = await fetchEnvironmentDocument(config);
+    const document = config.documentPath
+      ? readDocumentFile(config.documentPath)
+      : await fetchEnvironmentDocument(config);
     documentCache.value = document;
     documentCache.fetchedAt = Date.now();
     return document;
   }
 
   async function getExperiment() {
+    if (config.experimentPath) {
+      try {
+        return JSON.parse(fs.readFileSync(config.experimentPath, "utf8"));
+      } catch (error) {
+        return { error: error.message };
+      }
+    }
     if (!config.adminKey) return null;
     try {
       const metricNames = new Map([
@@ -171,6 +182,7 @@ function createApi(config, { documentTtlMs = 15_000 } = {}) {
         const document = await getDocument();
         proposalCache.clear();
         send(response, 200, {
+          demo: Boolean(config.documentPath),
           environment: { name: document.name, apiKey: document.api_key },
           project: { id: document.project?.id, name: document.project?.name },
           flags: document.feature_states.map((state) => ({
@@ -228,6 +240,12 @@ function createApi(config, { documentTtlMs = 15_000 } = {}) {
 
       if (route === "/apply") {
         requireMethod(request, "POST");
+        if (config.documentPath) {
+          throw new HttpError(
+            400,
+            "This is the bundled demo document. Start Preflight against your own Flagsmith instance to apply changes.",
+          );
+        }
         const body = await readBody(request);
         const document = await getDocument(true);
         const base = proposalById(document, body.proposalId);

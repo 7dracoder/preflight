@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "demo": "vite build && node server/index.cjs --demo",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "setup": "node setup.mjs",

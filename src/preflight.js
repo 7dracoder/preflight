@@ -3,6 +3,7 @@ const API = "/api/preflight";
 const els = {
   envBadge: document.getElementById("env-badge"),
   experiment: document.getElementById("experiment-body"),
+  experimentTitle: document.getElementById("experiment-title"),
   proposals: document.getElementById("proposal-list"),
   report: document.getElementById("report"),
   reportHint: document.getElementById("report-hint"),
@@ -52,6 +53,9 @@ async function request(path, options) {
 }
 
 function renderExperiment(experiment) {
+  if (els.experimentTitle) {
+    els.experimentTitle.textContent = experiment?.sample ? "Sample experiment" : "Live experiment";
+  }
   if (!experiment) {
     els.experiment.innerHTML = '<p class="muted">No experiment results available.</p>';
     return;
@@ -83,7 +87,7 @@ function renderExperiment(experiment) {
       <strong>${winner.name}</strong> leads by ${pct(experiment.lift)} ·
       ${pct(experiment.chanceToWin)} chance to win
     </div>
-    <p class="muted small">Read live from Flagsmith. This is the evidence behind the proposals.</p>
+    <p class="muted small">${experiment.sample ? "Bundled sample results for this demo." : "Read live from Flagsmith."} This is the evidence behind the proposals.</p>
   `;
 }
 
@@ -186,7 +190,7 @@ function renderReport(simulation, proposal) {
     </table>
 
     <p class="muted small">
-      Evaluated with Flagsmith's engine against the live environment document. Nothing has been written.
+      Evaluated with Flagsmith's engine against the current environment document. Nothing has been written.
     </p>
   `;
 }
@@ -335,8 +339,16 @@ async function onSimulate(proposalId, button, value) {
         simulation.verdict.label;
     }
 
-    if (card) card.querySelector('[data-action="apply"]').hidden = false;
-    setStatus(`Rehearsed: ${simulation.changed.toLocaleString()} identities affected.`);
+    if (card) {
+      const apply = card.querySelector('[data-action="apply"]');
+      apply.hidden = Boolean(state.demo);
+      if (state.demo) apply.title = "The bundled demo document is read-only.";
+    }
+    setStatus(
+      state.demo
+        ? `Rehearsed: ${simulation.changed.toLocaleString()} identities affected. Demo data is read-only.`
+        : `Rehearsed: ${simulation.changed.toLocaleString()} identities affected.`,
+    );
   } catch (error) {
     if (seq === simulationSeq) setStatus(error.message, "error");
   } finally {
@@ -348,6 +360,10 @@ async function onSimulate(proposalId, button, value) {
 }
 
 async function onApply(proposalId, button) {
+  if (state.demo) {
+    setStatus("The bundled demo document is read-only.", "error");
+    return;
+  }
   if (button.dataset.confirmed !== "true") {
     button.dataset.confirmed = "true";
     button.textContent = "Confirm — write to Flagsmith";
@@ -401,7 +417,9 @@ els.proposals.addEventListener("click", (event) => {
 async function load() {
   try {
     state = await request("/state");
-    els.envBadge.textContent = `${state.environment.name} · ${state.project.name}`;
+    els.envBadge.textContent = state.demo
+      ? `demo data · ${state.project.name}`
+      : `${state.environment.name} · ${state.project.name}`;
     els.envBadge.classList.remove("muted");
 
     renderExperiment(state.experiment);
@@ -411,7 +429,9 @@ async function load() {
     loadAudit();
 
     els.configSummary.textContent = `${state.flags.length} flags · ${state.segments.length} segments · environment ${state.environment.name}`;
-    if (!lastSimulation) setStatus("Ready.");
+    if (!lastSimulation) {
+      setStatus(state.demo ? "Demo data — no Flagsmith instance needed." : "Ready.");
+    }
   } catch (error) {
     setStatus(error.message, "error");
     els.envBadge.textContent = "not connected";

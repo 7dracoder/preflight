@@ -32,6 +32,8 @@ export default defineConfig(({ mode }) => {
         environmentKey: env.VITE_FLAGSMITH_ENV_KEY,
         serverKey: env.FLAGSMITH_SERVER_KEY,
         adminKey: env.FLAGSMITH_ADMIN_KEY,
+        documentPath: env.PREFLIGHT_DOCUMENT,
+        experimentPath: env.PREFLIGHT_EXPERIMENT,
       }),
     ],
   };

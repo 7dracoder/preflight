@@ -14,6 +14,15 @@ A one-line segment edit can silently re-price thousands of customers. The dashbo
 
 The film is built with [Bang Motion](https://github.com/bangtutorial/bang-motion) from real captures of this app; rebuild instructions and the shot list are in [`video/README.md`](video/README.md).
 
+## Try it in 60 seconds (no Flagsmith required)
+
+```bash
+npm install
+npm run demo          # builds the UI and serves it on http://127.0.0.1:8787
+```
+
+The demo runs the real API and the real flag engine against a bundled, sanitized environment document, with a clearly labelled sample experiment result. The header shows `demo data`, and `apply` is disabled. It exists so you can see a blast radius before setting anything up; the live path is below.
+
 ```
 $ preflight check --proposal tighten-vip --max-blast 15
 
@@ -110,7 +119,7 @@ Neither needs a new evaluator. Both are the engine's own segment membership, agg
 
 ## Quickstart
 
-Requirements: Node 20.6+, Docker, and a Flagsmith instance (self-hosted is the point).
+Requirements: Node 20.6+ for the bundled demo. The live path also needs Docker and a self-hosted Flagsmith instance.
 
 ```bash
 # 1. Flagsmith, if you do not have it
@@ -142,7 +151,7 @@ npm run dev
 
 ## Run it as a service
 
-`vite.config.js` mounts the API during development. The same handler runs standalone, serving the built UI and the API from one origin:
+`vite.config.js` mounts the API during development. The same handler runs standalone, serving the built UI and the API from one origin. `npm run demo` is that server pointed at the bundled document instead of a live instance:
 
 ```bash
 npm run build
@@ -159,7 +168,7 @@ Nothing in `server/app.cjs` imports Vite. Routing, validation, caching and error
 npm test
 ```
 
-Twelve tests over a sanitized environment document: override coverage, monotonic threshold moves, a change to the current value being a no-op, deterministic sampling, the document staying immutable, rejection of unknown segments, full attribution of every changed identity, and the audit's findings (including the unreachable default).
+Fourteen tests over a sanitized environment document: override coverage, monotonic threshold moves, a change to the current value being a no-op, deterministic sampling, the document staying immutable, rejection of unknown segments, full attribution of every changed identity, the audit's findings (including the unreachable default), and the offline demo serving the bundled document without a Flagsmith key while refusing writes.
 
 `setup.mjs` is idempotent: run it twice and every object is adopted rather than duplicated. Its sample environment is where the numbers above come from.
 
@@ -255,6 +264,7 @@ Three details worth knowing:
 - **Apply needs a master API key.** Reads, simulations, checks and verification need only a server SDK key.
 - **The population view is a rendering, not extra evidence.** It draws the same 5,004-identity sample the report is computed from.
 - **Not a hosted service.** It is a local developer tool and a CI step.
+- **The bundled demo is sample data.** `npm run demo` uses a sanitized environment document and a labelled sample experiment, not a live Flagsmith instance.
 
 ---
 
@@ -269,7 +279,8 @@ Three details worth knowing:
 - Feature-value apply round-trip: `50 → 30 → 50`.
 - `preflight audit` — 1 high (the `beta_invite` default is never served) and 4 notes over 5,004 identities.
 - `preflight simulate --proposal tighten-vip` — 1,271 changed, all attributed to "Left VIP".
-- `npm test` — 12 / 12 passing.
+- `npm test` — 14 / 14 passing.
+- `npm run demo` — serves the bundled environment with no Flagsmith instance: 5,004 identities, 8 proposals, a sample experiment, and `apply` refused with HTTP 400.
 - Production smoke test: `/api/preflight/health` 200, UI 200, missing asset 404, SPA route 200, wrong method 405, non-numeric slider value 400.
 - UI rendered against the live environment with no console errors, including the WebGL population view at 5,004 points and the 1,271-identity highlight after a rehearsal.
 

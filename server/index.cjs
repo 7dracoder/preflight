@@ -37,10 +37,15 @@ if (!fs.existsSync(path.join(DIST, "index.html"))) {
   process.exit(1);
 }
 
-const config = readConfig();
-if (!config.serverKey) {
+const demo = process.argv.includes("--demo");
+const config = readConfig({
+  documentPath: demo ? path.join(ROOT, "test", "fixtures", "environment.json") : undefined,
+  experimentPath: demo ? path.join(ROOT, "test", "fixtures", "experiment.json") : undefined,
+});
+if (!config.serverKey && !config.documentPath) {
   process.stderr.write(
-    "FLAGSMITH_SERVER_KEY is not set. Add it to .env or export it before starting.\n",
+    "FLAGSMITH_SERVER_KEY is not set. Add it to .env or export it before starting.\n" +
+      "For the bundled demo, run: npm run demo\n",
   );
   process.exit(1);
 }
@@ -105,6 +110,9 @@ const server = http.createServer(async (request, response) => {
 server.listen(PORT, HOST, () => {
   process.stdout.write(`Preflight listening on http://${HOST}:${PORT}\n`);
   process.stdout.write(`  environment: ${config.apiUrl}\n`);
+  if (config.documentPath) {
+    process.stdout.write("  data: bundled demo environment (no Flagsmith required)\n");
+  }
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {

@@ -20,7 +20,7 @@
       <section class="column left">
         <div class="panel" id="experiment-panel">
           <div class="panel-head">
-            <h2>Live experiment</h2>
+            <h2 id="experiment-title">Live experiment</h2>
             <span class="hint">the evidence</span>
           </div>
           <div id="experiment-body" class="muted">Loading results…</div>
@@ -75,7 +75,7 @@
           </div>
           <div class="method">
             <p>
-              Preflight loads the live environment document with a server-side key and
+              Preflight loads the environment document — live, or the bundled demo — and
               builds two <code>EnvironmentModel</code> instances with
               <code>@flagsmith/nodejs</code>. The same identities are evaluated against
               both, so every number here comes from the evaluator that serves production.
